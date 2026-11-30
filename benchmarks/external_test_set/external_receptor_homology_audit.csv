@@ -1,0 +1,53 @@
+pdb_id,target,receptor_length,max_train_receptor_seq_identity,closest_train_pdb_id,closest_train_receptor,is_homolog_disjoint_lt35
+1X2R,Keap1 Kelch Domain,290,98.62,3WN7,"Kelch-like ECH-associated protein 1, Keap1-DC domain",False
+2FLU,Keap1 Kelch Domain,285,98.95,4L7D,SPOP Degron Cleft,False
+2NL9,Mcl-1 Oncoprotein,142,98.61,3D7V,Bcl-B Bim BH3 Cleft,False
+6QG8,Bcl-2 Oncoprotein,137,89.86,4IEH,Bfl-1 Bid BH3 Complex,False
+1QZ7,Beta-Catenin,524,97.52,2GL7,Beta-TrCP1 Degron,False
+1TW6,cIAP1 BIR3 Domain,90,81.19,1OXQ,cIAP2 BIR3 / Smac tetrapeptide,False
+1SFI,Bovine Trypsin,223,100.0,1PPE,Porcine Pancreatic Elastase,False
+3D9L,Nrd1 CTD Domain,139,28.09,4JS0,"Cell division control protein 42 homolog, Cdc42 G12V mutant",True
+1MFG,Erbin PDZ Domain,95,92.23,1N7T,Dishevelled Frizzled,False
+1UJ0,STAM2 SH3 Domain,58,49.15,1OEB,Endophilin SH3 Synapto,False
+2PUY,BHC80 PHD Finger,59,30.51,3IM4,cAMP-dependent Protein Kinase A Regulatory Subunit I alpha,True
+2AK5,beta-PIX SH3 Domain,60,91.8,5SXP,"Rho guanine nucleotide exchange factor 7, Itch PRR (peptide 249-269)",False
+1BC5,CheR Methyltransferase,269,28.25,4J8M,Grp94 / ER Chaperone Substrate,True
+1D4T,SAP SH2 Domain,104,30.28,3GS2,Ring1B C-terminal domain,True
+3DXC,Fe65-PTB2 Domain,130,26.92,3S8O,Bcl-2 / Bid BH3 peptide,True
+1SE0,DIAP1 BIR1 Domain,97,34.02,3D9T,MDMX Oncoprotein,True
+3C3O,ALIX Bro1 Domain,357,28.61,6TZC,maltose-binding protein (MBP) fusion in complex with maltose fused at the N-terminus of A179L,True
+1HC9,alpha-Bungarotoxin,74,23.31,3CLP,SARS-CoV Main Protease,True
+1SHA,Src SH2 Domain,103,100.0,1NZV,SHP-2 + Gab1,False
+1H9O,Grb2 SH2 Domain,109,100.0,1H90,Cortactin SH3 + WIP,False
+1LM8,VHL Tumor Suppressor,150,99.33,1LQB,VHL-Elongin B/C,False
+1QJA,14-3-3 Zeta,225,98.24,1IB1,14-3-3 sigma / Raf-1 peptide,False
+1QJB,14-3-3 Zeta,228,98.69,2V7D,14-3-3 Sigma,False
+1KNE,HP1 Chromodomain,52,100.0,1Q3L,Polycomb Chromodomain,False
+1CP3,Caspase-3,232,94.29,2J30,Bcl-w / Bim BH3 domain,False
+1OKV,CDK2 / Cyclin A,260,28.46,3SYN,Flagellar biosynthesis protein flhF,True
+1URC,CDK2 / Cyclin A,258,29.84,2BDJ,Rock1 Kinase Domain,True
+1RST,Streptavidin,123,98.37,4JO6,Streptavidin,False
+2DYH,Keap1 Kelch Domain,296,96.62,3WN7,"Kelch-like ECH-associated protein 1, Keap1-DC domain",False
+3FDO,MDMX (MDM4),90,90.0,3EQY,PMI peptide,False
+2Z5T,MDMX (MDM4),92,63.04,3EQY,PMI peptide,False
+1MA3,Sir2 Sirtuin,242,41.74,2H4F,Cathepsin B CA074,False
+3UAL,14-3-3 Sigma,230,100.0,2BR9,14-3-3 Epsilon,False
+2GV2,MDM2 Oncoprotein,88,97.73,1T4F,Mcl-1,False
+1CWE,Abl SH3 Domain,98,92.31,1LCJ,Lck SH2 Domain,False
+1DDV,InaD PDZ Domain,104,30.77,1IHJ,CASK PDZ Neurexin,True
+1EG4,N-WASP EVH1 Domain,260,28.08,2B6C,WWP1 WW Domain 1,True
+1NX1,CtBP Corepressor,173,26.01,1MMQ,MMP-7 Matrilysin,True
+1OAI,RanBP1,59,23.29,1OZS,cCTnC.2Ca2+,True
+1T7F,Androgen Receptor LBD,250,100.0,1T7R,HIV-1 Protease,False
+2BBA,Syntenin PDZ Domain,185,27.57,2B3W,VDR Vitamin D Receptor,True
+2FMF,CheY Chemotaxis Protein,128,28.38,1VRK,E84K-CALMODULIN,True
+3EQS,MDM2 Oncoprotein,84,98.82,1YCR,MDM2 Oncoprotein,False
+1JWG,SspB Adaptor Protein,140,100.0,3G2U,Botulinum Neurotoxin B,False
+1CZY,Rad21 Cleavage Fragment,168,26.19,3OAK,Transcription factor IWS1,True
+2QOS,Complement Protein C8,173,30.64,4A1U,"BCL-2-LIKE PROTEIN 1, Bcl-xL",True
+2R7G,Retinoblastoma Protein (Rb),336,28.38,3FZH,BiP SBD Substrate,True
+2VJ0,Adaptin Appendage Domain,246,27.82,3D44,SHP-2 Catalytic Domain,True
+3P8F,Matriptase (MT-SP1),241,99.59,1EAW,Matriptase Epithelial,False
+1LVM,TEV Protease,229,27.95,3WKN,Fc fragment of human IgG,True
+3QKK,Bcl-xL,326,96.63,3MV5,Btk Kinase Substrate,False
+1KL8,Shank3 PDZ Domain,74,23.08,2AWW,Scribble PDZ Beta-PIX,True

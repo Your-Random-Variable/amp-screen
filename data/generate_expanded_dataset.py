@@ -693,12 +693,14 @@ def featurize_pdb_structure(pdb_f: Path, expected_seq: str = "", strict: bool = 
             return None
         model = st[0]
         chains = list(model)
+        ext_3to1 = dict(AA_3TO1)
+        ext_3to1.update({"PTR": "Y", "SEP": "S", "TPO": "T", "MSE": "M", "KCX": "K", "CSO": "C"})
         chain_lengths = {}
         chain_seqs = {}
         for c in chains:
             c_seq = "".join(
-                AA_3TO1.get(r.name.upper(), "")
-                for r in c if r.name.upper() in AA_3TO1
+                ext_3to1.get(r.name.upper(), "")
+                for r in c if r.name.upper() in ext_3to1
             )
             if len(c_seq) >= 3:
                 chain_lengths[c.name] = len(c_seq)
@@ -733,14 +735,20 @@ def featurize_pdb_structure(pdb_f: Path, expected_seq: str = "", strict: bool = 
                 if rem_chains:
                     rec_c = max(rem_chains, key=lambda k: chain_lengths[k])
 
-        if pep_c is None or rec_c is None:
-            if "A" in chain_lengths and "B" in chain_lengths:
-                rec_c = "A"
-                pep_c = "B"
-            else:
-                sorted_chains = sorted(chain_lengths.keys(), key=lambda k: chain_lengths[k])
-                pep_c = sorted_chains[0]
-                rec_c = sorted_chains[-1]
+        # Length-safe fallback: shortest chain is peptide/ligand, longest chain is receptor
+        if pep_c is None or rec_c is None or chain_lengths.get(rec_c, 0) < chain_lengths.get(pep_c, 0):
+            sorted_chains = sorted(chain_lengths.keys(), key=lambda k: chain_lengths[k])
+            pep_c = sorted_chains[0]
+            rec_c = sorted_chains[-1]
+
+        pep_len_real = chain_lengths[pep_c]
+        rec_len_real = chain_lengths[rec_c]
+        if pep_len_real <= 60 and rec_len_real >= 35 and rec_len_real > pep_len_real * 1.2:
+            structure_class = "verified_hetero_peptide_3d"
+        elif rec_len_real <= pep_len_real * 1.2:
+            structure_class = "homodimer_3d"
+        else:
+            structure_class = "protein_protein_3d"
 
         seq = chain_seqs.get(pep_c, "")
         if clean_exp:
@@ -762,6 +770,7 @@ def featurize_pdb_structure(pdb_f: Path, expected_seq: str = "", strict: bool = 
         res = dict(zip(FEATURE_NAMES, feat))
         res["_receptor_chain"] = rec_c
         res["_peptide_chain"] = pep_c
+        res["structure_class"] = structure_class
         return res
     except Exception as e:
         if strict:

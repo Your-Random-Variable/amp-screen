@@ -449,7 +449,8 @@ def analyze_cocomplex_contacts(
     rec_atoms = []
     pep_atoms = []
 
-    for model in st:
+    if len(st) > 0:
+        model = st[0]
         for chain in model:
             if chain.name == receptor_chain:
                 for res in chain:

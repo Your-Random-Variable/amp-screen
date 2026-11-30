@@ -102,9 +102,11 @@ class DeepAffinityRegressor:
         n_blocks: int = 1,
         dropout: float = 0.35,
         lr: float = 1e-3,
-        weight_decay: float = 5e-3,
-        epochs: int = 60,
+        weight_decay: float = 1.5e-2,
+        epochs: int = 50,
         batch_size: int = 32,
+        clip_val: Optional[float] = 5.0,
+        robust_scale: bool = True,
         device: Optional[str] = None,
         random_state: int = 42
     ):
@@ -116,6 +118,8 @@ class DeepAffinityRegressor:
         self.weight_decay = weight_decay
         self.epochs = epochs
         self.batch_size = batch_size
+        self.clip_val = clip_val
+        self.robust_scale = robust_scale
         self.random_state = random_state
 
         if device is None:
@@ -125,8 +129,10 @@ class DeepAffinityRegressor:
 
         self.mean_: Optional[np.ndarray] = None
         self.std_: Optional[np.ndarray] = None
+        self.y_mean_: float = 0.0
         self.model_: Optional[DeepAffinityResNet] = None
         self.best_loss_: float = float("inf")
+        self.best_epoch_: int = epochs
 
     def _init_model(self):
         torch.manual_seed(self.random_state)
@@ -136,6 +142,13 @@ class DeepAffinityRegressor:
             n_blocks=self.n_blocks,
             dropout=self.dropout
         ).to(self.device)
+
+    def _normalize_features(self, X: np.ndarray) -> np.ndarray:
+        """Standardizes features using fitted location/scale with optional outlier clipping."""
+        X_norm = (np.asarray(X, dtype=np.float32) - self.mean_) / self.std_
+        if self.clip_val is not None:
+            X_norm = np.clip(X_norm, -self.clip_val, self.clip_val)
+        return X_norm.astype(np.float32)
 
     def fit(
         self,
@@ -148,17 +161,26 @@ class DeepAffinityRegressor:
         X = np.asarray(X, dtype=np.float32)
         y = np.asarray(y, dtype=np.float32)
 
-        # Compute standardization parameters
-        self.mean_ = np.mean(X, axis=0)
-        self.std_ = np.std(X, axis=0)
+        # Compute robust (median / IQR) or standard location & scale parameters
+        if self.robust_scale:
+            self.mean_ = np.median(X, axis=0).astype(np.float32)
+            q75, q25 = np.percentile(X, [75, 25], axis=0)
+            iqr_scale = ((q75 - q25) / 1.34898).astype(np.float32)
+            std_fallback = np.std(X, axis=0).astype(np.float32)
+            self.std_ = np.where(iqr_scale > 1e-6, iqr_scale, std_fallback).astype(np.float32)
+        else:
+            self.mean_ = np.mean(X, axis=0).astype(np.float32)
+            self.std_ = np.std(X, axis=0).astype(np.float32)
         self.std_[self.std_ < 1e-6] = 1.0  # Prevent divide-by-zero for constant features
 
-        X_norm = (X - self.mean_) / self.std_
+        self.y_mean_ = float(np.mean(y))
+        X_norm = self._normalize_features(X)
+        y_centered = (y - self.y_mean_).astype(np.float32)
 
         self._init_model()
         self.model_.train()
 
-        dataset = TensorDataset(torch.from_numpy(X_norm), torch.from_numpy(y))
+        dataset = TensorDataset(torch.from_numpy(X_norm), torch.from_numpy(y_centered))
         loader = DataLoader(dataset, batch_size=self.batch_size, shuffle=True, drop_last=False)
 
         optimizer = torch.optim.AdamW(
@@ -173,12 +195,13 @@ class DeepAffinityRegressor:
         has_val = val_data is not None
         if has_val:
             X_val, y_val = val_data
-            X_val_norm = (np.asarray(X_val, dtype=np.float32) - self.mean_) / self.std_
+            X_val_norm = self._normalize_features(X_val)
             t_X_val = torch.from_numpy(X_val_norm).to(self.device)
-            t_y_val = torch.from_numpy(np.asarray(y_val, dtype=np.float32)).to(self.device)
+            t_y_val = torch.from_numpy((np.asarray(y_val, dtype=np.float32) - self.y_mean_).astype(np.float32)).to(self.device)
 
         best_weights = None
         best_val_loss = float("inf")
+        best_epoch = self.epochs
 
         for epoch in range(self.epochs):
             self.model_.train()
@@ -196,7 +219,7 @@ class DeepAffinityRegressor:
                 train_loss += loss.item() * len(batch_x)
 
             scheduler.step()
-            train_loss /= len(X)
+            train_loss /= max(1, len(X))
 
             if has_val:
                 self.model_.eval()
@@ -206,16 +229,17 @@ class DeepAffinityRegressor:
 
                 if val_loss < best_val_loss:
                     best_val_loss = val_loss
+                    best_epoch = epoch + 1
                     best_weights = {k: v.cpu().clone() for k, v in self.model_.state_dict().items()}
             else:
-                if train_loss < best_val_loss:
-                    best_val_loss = train_loss
-                    best_weights = {k: v.cpu().clone() for k, v in self.model_.state_dict().items()}
+                best_val_loss = train_loss
+                best_epoch = epoch + 1
 
         if best_weights is not None:
             self.model_.load_state_dict(best_weights)
         self.model_.eval()
         self.best_loss_ = best_val_loss
+        self.best_epoch_ = best_epoch
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
@@ -223,14 +247,13 @@ class DeepAffinityRegressor:
         if self.model_ is None or self.mean_ is None or self.std_ is None:
             raise RuntimeError("DeepAffinityRegressor must be fitted or loaded before predict.")
 
-        X = np.asarray(X, dtype=np.float32)
-        X_norm = (X - self.mean_) / self.std_
+        X_norm = self._normalize_features(X)
 
         self.model_.eval()
         with torch.no_grad():
             t_x = torch.from_numpy(X_norm).to(self.device)
             preds = self.model_(t_x)
-            return preds.cpu().numpy()
+            return preds.cpu().numpy() + self.y_mean_
 
     def to_dict(self) -> Dict[str, Any]:
         """Exports model parameters and state for serialization."""
@@ -243,6 +266,9 @@ class DeepAffinityRegressor:
             "dropout": self.dropout,
             "mean": self.mean_,
             "std": self.std_,
+            "y_mean": self.y_mean_,
+            "clip_val": self.clip_val,
+            "robust_scale": self.robust_scale,
             "state_dict": {k: v.cpu() for k, v in self.model_.state_dict().items()}
         }
 
@@ -254,10 +280,13 @@ class DeepAffinityRegressor:
             hidden_dim=data["hidden_dim"],
             n_blocks=data["n_blocks"],
             dropout=data.get("dropout", 0.15),
+            clip_val=data.get("clip_val", None),
+            robust_scale=data.get("robust_scale", False),
             device=device
         )
         instance.mean_ = np.asarray(data["mean"], dtype=np.float32)
         instance.std_ = np.asarray(data["std"], dtype=np.float32)
+        instance.y_mean_ = float(data.get("y_mean", 0.0))
         instance._init_model()
         instance.model_.load_state_dict(data["state_dict"])
         instance.model_.eval()

@@ -120,6 +120,19 @@ FEATURE_NAMES.extend([
     "c_c_close_fraction", "close_contacts_per_bsa", "burial_fraction", "total_atomic_contacts_per_bsa"
 ])
 
+# Pure sequence-intrinsic biophysical features (37D, zero 3D/homodimer dependency)
+SEQUENCE_ONLY_FEATURES = [
+    "net_charge", "hydrophobic_moment", "boman_index", "length",
+    "charge_density", "pos_charge_count", "neg_charge_count", "charge_asymmetry", "isoelectric_point",
+    "aromatic_ratio", "aliphatic_ratio", "proline_ratio", "polar_ratio", "charged_ratio", "glycine_ratio",
+    "gravy_hydropathy", "hydrophobic_ratio",
+    "helix_propensity", "sheet_propensity", "ppii_propensity",
+    "sulfur_ratio", "basic_ratio", "acidic_ratio", "hydroxyl_ratio", "amide_ratio", "beta_branched_ratio",
+    "rotatable_bonds_est", "conf_entropy_loss_est", "mol_weight_est",
+    "cation_pi_potential", "charge_transfer_index", "aliphatic_index", "flexibility_turn_propensity",
+    "wimley_white_interface", "wimley_white_octanol", "octanol_interface_diff", "eisenberg_consensus_hydrophobicity"
+]
+
 
 def extract_structural_fingerprint(
     complex_pdb: Path,
@@ -139,7 +152,8 @@ def extract_structural_fingerprint(
     pep_coords = []
     pep_elems = []
 
-    for model in st:
+    if len(st) > 0:
+        model = st[0]
         for chain in model:
             for res in chain:
                 for atom in res:
@@ -374,6 +388,63 @@ def extract_complex_features(
     return feat_vec
 
 
+def detect_cyclic_and_covalent_flags(
+    complex_pdb: Union[str, Path],
+    receptor_chain: str = "A",
+    peptide_chain: str = "B",
+) -> Tuple[float, float]:
+    """Detects intra-peptide cyclization (S-S < 2.5A or head-to-tail < 2.2A) and covalent receptor contacts (< 2.05A)."""
+    pdb_path = Path(complex_pdb)
+    if not pdb_path.exists():
+        return 0.0, 0.0
+    try:
+        st = gemmi.read_structure(str(pdb_path))
+        if len(st) == 0:
+            return 0.0, 0.0
+        pep_sg, pep_pts, rec_pts = [], [], []
+        pep_ends = None
+        for c in st[0]:
+            if c.name == peptide_chain:
+                res_list = [r for r in c if r.name.upper() in AA_3TO1 or r.name.upper() in ("PTR", "SEP", "TPO", "MSE")]
+                for r in res_list:
+                    for a in r:
+                        if a.element.name != "H":
+                            pep_pts.append([a.pos.x, a.pos.y, a.pos.z])
+                            if r.name.upper() == "CYS" and a.name == "SG":
+                                pep_sg.append([a.pos.x, a.pos.y, a.pos.z])
+                if len(res_list) >= 3:
+                    n0 = res_list[0].find_atom("N", "*")
+                    c1 = res_list[-1].find_atom("C", "*")
+                    if n0 and c1:
+                        pep_ends = ([n0.pos.x, n0.pos.y, n0.pos.z], [c1.pos.x, c1.pos.y, c1.pos.z])
+            elif c.name == receptor_chain or (not receptor_chain and c.name != peptide_chain):
+                for r in c:
+                    if r.name.upper() in AA_3TO1 or r.name.upper() in ("PTR", "SEP", "TPO", "MSE"):
+                        for a in r:
+                            if a.element.name != "H":
+                                rec_pts.append([a.pos.x, a.pos.y, a.pos.z])
+        is_cyc = 0.0
+        if len(pep_sg) >= 2:
+            arr = np.asarray(pep_sg, dtype=float)
+            d = np.linalg.norm(arr[:, None, :] - arr[None, :, :], axis=-1)
+            np.fill_diagonal(d, 99.0)
+            if float(d.min()) < 2.5:
+                is_cyc = 1.0
+        if pep_ends is not None:
+            if float(np.linalg.norm(np.array(pep_ends[0]) - np.array(pep_ends[1]))) < 2.2:
+                is_cyc = 1.0
+        has_cov = 0.0
+        if pep_pts and rec_pts:
+            P = np.asarray(pep_pts, dtype=np.float32)
+            R = np.asarray(rec_pts, dtype=np.float32)
+            d2 = ((P[:, None, :] - R[None, :, :]) ** 2).sum(axis=-1)
+            if float(d2.min()) < 2.05 ** 2:
+                has_cov = 1.0
+        return is_cyc, has_cov
+    except Exception:
+        return 0.0, 0.0
+
+
 class MLPeptideScorer:
     """
     Multi-Parametric Consensus & Machine Learning Scorer for Protein-Peptide Affinity.
@@ -396,7 +467,18 @@ class MLPeptideScorer:
         self.cb_model = None
         self.lgb_model = None
         self.dl_model = None
+        self.ver3d_model = None
+        self.use_esm_plm = False
+        self.use_cyclic_covalent = False
+        self.pca_pep = None
+        self.pca_rec = None
+        self.seq_feature_names = None
+        self.seq_feature_indices = None
+        self.physics_blend_weight = 0.0
         self.ensemble_weights = None
+        self.forest_prior_weights = None
+        self.meta_ridge = None
+        self.meta_ridge_weights = None
         self.feature_names = []
         self.is_calibrated = False
         self.consensus_weights = consensus_weights
@@ -412,7 +494,7 @@ class MLPeptideScorer:
             self.is_calibrated = False
 
     def _load_model(self, model_path: Path):
-        """Loads a pre-trained tuned ensemble (RF, ET, CatBoost, LightGBM, GB, and DL ResNet) from disk."""
+        """Loads a pre-trained tuned ensemble (RF, ET, CatBoost, LightGBM, GB, DL ResNet, Ver3D-ET, ESM-2 PCA, and Ridge meta-learner) from disk."""
         data = joblib.load(str(model_path))
         if isinstance(data, dict):
             self.rf_model = data.get("rf")
@@ -420,7 +502,17 @@ class MLPeptideScorer:
             self.et_model = data.get("et")
             self.cb_model = data.get("cb")
             self.lgb_model = data.get("lgb")
+            self.ver3d_model = data.get("ver3d_et")
+            self.use_esm_plm = bool(data.get("use_esm_plm", False))
+            self.use_cyclic_covalent = bool(data.get("use_cyclic_covalent", False))
+            self.pca_pep = data.get("pca_pep")
+            self.pca_rec = data.get("pca_rec")
+            self.seq_feature_names = data.get("seq_feature_names")
+            self.physics_blend_weight = float(data.get("physics_blend_weight", 0.0))
             self.ensemble_weights = data.get("ensemble_weights")
+            self.forest_prior_weights = data.get("forest_prior_weights")
+            self.meta_ridge = data.get("meta_ridge")
+            self.meta_ridge_weights = data.get("meta_ridge_weights")
             if "dl" in data and data["dl"] is not None:
                 try:
                     from amp_screen.deep_model import DeepAffinityRegressor
@@ -429,6 +521,14 @@ class MLPeptideScorer:
                     logger.warning(f"Could not initialize Deep Learning model: {e}")
                     self.dl_model = None
             self.feature_names = data.get("features", list(FEATURE_NAMES))
+            if self.seq_feature_names:
+                self.seq_feature_indices = [
+                    self.feature_names.index(f) for f in self.seq_feature_names if f in self.feature_names
+                ]
+            else:
+                self.seq_feature_indices = [
+                    self.feature_names.index(f) for f in SEQUENCE_ONLY_FEATURES if f in self.feature_names
+                ]
             loaded = []
             if self.rf_model is not None: loaded.append("RF")
             if self.et_model is not None: loaded.append("ET")
@@ -436,6 +536,9 @@ class MLPeptideScorer:
             if self.lgb_model is not None: loaded.append("LightGBM")
             if self.gb_model is not None: loaded.append("GB")
             if self.dl_model is not None: loaded.append("DL ResNet")
+            if self.ver3d_model is not None: loaded.append("Ver3D-ET")
+            if self.use_esm_plm and self.pca_pep is not None: loaded.append("ESM2-PLM")
+            if self.meta_ridge is not None: loaded.append("Ridge-Meta")
             models_desc = " + ".join(loaded) if loaded else "None"
             logger.info(
                 f"Loaded pre-trained ML model from {model_path.name} "
@@ -460,8 +563,28 @@ class MLPeptideScorer:
             payload["cb"] = self.cb_model
         if self.lgb_model is not None:
             payload["lgb"] = self.lgb_model
+        if self.ver3d_model is not None:
+            payload["ver3d_et"] = self.ver3d_model
+        if self.use_esm_plm:
+            payload["use_esm_plm"] = True
+        if self.use_cyclic_covalent:
+            payload["use_cyclic_covalent"] = True
+        if self.pca_pep is not None:
+            payload["pca_pep"] = self.pca_pep
+        if self.pca_rec is not None:
+            payload["pca_rec"] = self.pca_rec
+        if self.seq_feature_names is not None:
+            payload["seq_feature_names"] = self.seq_feature_names
+        if self.physics_blend_weight > 0.0:
+            payload["physics_blend_weight"] = self.physics_blend_weight
         if self.ensemble_weights is not None:
             payload["ensemble_weights"] = self.ensemble_weights
+        if self.forest_prior_weights is not None:
+            payload["forest_prior_weights"] = self.forest_prior_weights
+        if self.meta_ridge is not None:
+            payload["meta_ridge"] = self.meta_ridge
+        if self.meta_ridge_weights is not None:
+            payload["meta_ridge_weights"] = self.meta_ridge_weights
         if self.dl_model is not None:
             payload["dl"] = self.dl_model.to_dict()
         joblib.dump(payload, str(out_path), compress=3)
@@ -546,11 +669,20 @@ class MLPeptideScorer:
         if not seq:
             try:
                 st = gemmi.read_structure(str(complex_pdb))
-                seq = "".join(
-                    AA_3TO1.get(res.name.upper(), "")
-                    for m in st for c in m if c.name == "B"
-                    for res in c if res.name.upper() in AA_3TO1
-                )
+                if len(st) > 0:
+                    seq = "".join(
+                        AA_3TO1.get(res.name.upper(), "")
+                        for c in st[0] if c.name == peptide_chain
+                        for res in c if res.name.upper() in AA_3TO1
+                    )
+                    if not seq and peptide_chain != "B":
+                        seq = "".join(
+                            AA_3TO1.get(res.name.upper(), "")
+                            for c in st[0] if c.name == "B"
+                            for res in c if res.name.upper() in AA_3TO1
+                        )
+                else:
+                    seq = ""
                 if seq:
                     hit_meta["sequence"] = seq
             except Exception:
@@ -573,45 +705,90 @@ class MLPeptideScorer:
         feat_vec = extract_complex_features(fp=fp, physics=physics, hit_meta=hit_meta, seq=seq or "")
         X_input = np.array([feat_vec])
 
+        if self.use_esm_plm and self.pca_pep is not None and self.pca_rec is not None:
+            from amp_screen.esm_embedder import embed_sequence_cached, extract_receptor_sequence
+            pep_seq_clean = clean_sequence(seq) if seq else ""
+            rec_seq_clean = extract_receptor_sequence(complex_pdb, receptor_chain=receptor_chain)
+            pep_emb = embed_sequence_cached(pep_seq_clean) if pep_seq_clean else None
+            rec_emb = embed_sequence_cached(rec_seq_clean) if rec_seq_clean else None
+
+            pep_z = (
+                self.pca_pep.transform(pep_emb.reshape(1, -1))[0]
+                if pep_emb is not None
+                else np.zeros(self.pca_pep.n_components_, dtype=float)
+            )
+            rec_z = (
+                self.pca_rec.transform(rec_emb.reshape(1, -1))[0]
+                if rec_emb is not None
+                else np.zeros(self.pca_rec.n_components_, dtype=float)
+            )
+            seq_idx = self.seq_feature_indices or [FEATURE_NAMES.index(f) for f in SEQUENCE_ONLY_FEATURES]
+            if self.use_cyclic_covalent:
+                is_cyc, has_cov = detect_cyclic_and_covalent_flags(
+                    complex_pdb, receptor_chain=receptor_chain, peptide_chain=peptide_chain
+                )
+                cyc_cov = np.array([[is_cyc, has_cov]], dtype=float)
+                X_base = np.hstack([X_input[:, seq_idx], pep_z.reshape(1, -1), rec_z.reshape(1, -1), cyc_cov])
+                X_ver3d = np.hstack([X_input, pep_z.reshape(1, -1), rec_z.reshape(1, -1), cyc_cov])
+            else:
+                X_base = np.hstack([X_input[:, seq_idx], pep_z.reshape(1, -1), rec_z.reshape(1, -1)])
+                X_ver3d = np.hstack([X_input, pep_z.reshape(1, -1), rec_z.reshape(1, -1)])
+        else:
+            X_base = X_input
+            X_ver3d = X_input
+
         # 5. Ensemble ML / Consensus Predictions
         if self.is_calibrated and (self.rf_model is not None or self.gb_model is not None):
             pred_dict = {}
             if self.rf_model is not None:
-                pred_dict["rf"] = float(self.rf_model.predict(X_input)[0])
+                pred_dict["rf"] = float(self.rf_model.predict(X_base)[0])
             if self.et_model is not None:
-                pred_dict["et"] = float(self.et_model.predict(X_input)[0])
+                pred_dict["et"] = float(self.et_model.predict(X_base)[0])
             if self.cb_model is not None:
-                pred_dict["cb"] = float(self.cb_model.predict(X_input)[0])
+                pred_dict["cb"] = float(self.cb_model.predict(X_base)[0])
             if self.lgb_model is not None:
-                if hasattr(self.lgb_model, "feature_name_") and self.lgb_model.feature_name_:
+                fn = getattr(self.lgb_model, "feature_name_", None)
+                if fn and len(fn) == X_base.shape[1] and not str(fn[0]).startswith("Column_"):
                     import pandas as pd
-                    pred_dict["lgb"] = float(self.lgb_model.predict(pd.DataFrame(X_input, columns=self.lgb_model.feature_name_))[0])
+                    pred_dict["lgb"] = float(self.lgb_model.predict(pd.DataFrame(X_base, columns=fn))[0])
                 else:
-                    pred_dict["lgb"] = float(self.lgb_model.predict(X_input)[0])
+                    pred_dict["lgb"] = float(self.lgb_model.predict(X_base)[0])
             if self.gb_model is not None:
                 pred_dict["gb"] = float(self.gb_model.predict(X_input)[0])
             if self.dl_model is not None:
-                pred_dict["dl"] = float(self.dl_model.predict(X_input)[0])
+                pred_dict["dl"] = float(self.dl_model.predict(X_base)[0])
+            if self.ver3d_model is not None:
+                pred_dict["ver3d_et"] = float(self.ver3d_model.predict(X_ver3d)[0])
 
             preds = list(pred_dict.values())
 
-            # Optimized ensemble weights
+            # Optimized ensemble weights (Nested-CV Ridge Meta-Learner)
             if self.ensemble_weights and all(k in pred_dict for k in self.ensemble_weights):
                 raw_pkd = float(sum(pred_dict[k] * w for k, w in self.ensemble_weights.items()))
             elif "cb" in pred_dict and "lgb" in pred_dict:
-                # Pent-ensemble weights: 35% RF, 25% ET, 20% CatBoost, 10% LightGBM, 10% DL
-                w_map = {"rf": 0.35, "et": 0.25, "cb": 0.20, "lgb": 0.10, "dl": 0.10}
+                w_map = {"rf": 0.30, "et": 0.60, "cb": 0.10, "lgb": 0.00, "dl": 0.00}
                 total_w = sum(w_map.get(k, 0.0) for k in pred_dict)
                 raw_pkd = float(sum(pred_dict[k] * w_map.get(k, 0.0) for k in pred_dict) / max(1e-6, total_w))
             elif "dl" in pred_dict:
-                raw_pkd = float(0.20 * pred_dict["dl"] + 0.32 * pred_dict.get("gb", pred_dict.get("rf")) + 0.28 * pred_dict.get("rf") + 0.20 * pred_dict.get("et", pred_dict.get("rf")))
+                raw_pkd = float(0.05 * pred_dict["dl"] + 0.15 * pred_dict.get("gb", pred_dict.get("rf")) + 0.30 * pred_dict.get("rf") + 0.50 * pred_dict.get("et", pred_dict.get("rf")))
             else:
                 raw_pkd = float(np.mean(preds))
 
-            # Calibrated variance scaling: 1.20 preserves dynamic range while minimizing MAE
-            mean_pkd = 6.21
-            var_scale = 1.20
-            ml_pkd = float(np.clip(mean_pkd + (raw_pkd - mean_pkd) * var_scale, 3.5, 12.0))
+            if self.use_esm_plm:
+                ml_pkd_raw = float(np.clip(raw_pkd, 3.5, 12.0))
+            else:
+                mean_pkd = 6.21
+                var_scale = 1.05
+                ml_pkd_raw = float(np.clip(mean_pkd + (raw_pkd - mean_pkd) * var_scale, 3.5, 12.0))
+
+            w_phys = float(np.clip(self.physics_blend_weight, 0.0, 0.9))
+            if w_phys > 0.0:
+                phys_dg_cal = float(np.clip(0.0362 * physics["haddock_score"] - 6.83, -15.0, -2.0))
+                phys_pkd_cal = -phys_dg_cal / RT_LN10
+                ml_pkd = float(np.clip((1.0 - w_phys) * ml_pkd_raw + w_phys * phys_pkd_cal, 3.5, 12.0))
+            else:
+                ml_pkd = ml_pkd_raw
+
             variance_penalty = (max(preds) - min(preds)) * 10.0
             clash_penalty = hit_meta.get("clashes", 0) * 15.0
             bsa_reward = min(30.0, (physics["bsa"] / 1000.0) * 30.0)

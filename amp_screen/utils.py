@@ -36,7 +36,9 @@ AA_3TO1 = {
     "MET": "M", "ASN": "N", "PRO": "P", "GLN": "Q", "ARG": "R",
     "SER": "S", "THR": "T", "VAL": "V", "TRP": "W", "TYR": "Y",
     "MSE": "M", "DHI": "H", "HIP": "H", "HIE": "H", "HID": "H",
-    "CYX": "C", "SEC": "C", "PYL": "K", "NLE": "L", "NVA": "V"
+    "CYX": "C", "SEC": "C", "PYL": "K", "NLE": "L", "NVA": "V",
+    "PTR": "Y", "SEP": "S", "TPO": "T", "HYP": "P", "MLY": "K",
+    "AIB": "A", "ORN": "K", "DPR": "P", "SAR": "G"
 }
 
 AA_1TO3 = {v: k for k, v in AA_3TO1.items() if len(k) == 3}

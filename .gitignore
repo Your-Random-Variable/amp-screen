@@ -91,3 +91,4 @@ screen_multitarget_amps.py
 2B4J.pdb
 benchmark_1awr.pdb
 catboost_info/
+data/pdb_cache/
