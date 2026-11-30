@@ -14,11 +14,11 @@
 1. **AlphaFold Suite (`amp-screen alphafold`)**: Full integration with the AlphaFold ecosystem—automatic AlphaFold Database (AFDB) receptor fetching via UniProt IDs, AlphaFold-Multimer / AlphaFold 3 input preparation, and co-complex evaluation (interface pLDDT, HADDOCK force fields, 96D ML calibrated binding affinity, and toxicity triage).
 2. **Membrane Mode (`amp-screen membrane`)**: Ultra-fast sequence-first peptide membrane biophysical profiling leveraging **Wimley-White interfacial thermodynamics** ($\Delta G_{\text{w}\to\text{if}}$, $\Delta G_{\text{w}\to\text{oct}}$, Eisenberg amphipathic moments $\mu_H$, Membrane Permeabilization Index MPI, and in silico therapeutic index)—screening **>100,000 peptides/hour** with pure biophysics (no external model weights required).
 3. **Target Mode (`amp-screen target` / `run`)**: Pure **Native 3D Geometric Surface Docking Engine** operating 100% in Cartesian coordinates ($\text{\AA}$) via Gemmi & NumPy—eliminating AutoDock Vina, PDBQT conversions, and Meeko runtime requirements from core docking. Integrates longitudinal pocket cleft alignment, continuous soft-core Lennard-Jones, distance-dependent Coulomb electrostatics, downhill simplex interface refinement, and **HADDOCK 2.4 explicit physics**.
-5. **Prospective Blind & Wet-Lab Calibrated Affinity Engine**: **ESM-2 Dual-Tower + Physics Ensemble** combining PCA-16 receptor/peptide protein language model representations (`facebook/esm2_t6_8M_UR50D`, fit strictly inside CV folds), 37D Sequence Biophysics, Verified-3D (`N=347`) structural tower, Nested 5×4 `GroupKFold` Positive Ridge meta-learner (`6.0% RF + 9.8% ET + 42.4% CB + 41.9% LGB`), and calibrated HADDOCK physics blend (`w=0.25`) evaluated across four external cohorts:
-   - **Cohort 1 ($N=52$, all external systems, 0% PDB ID overlap)**: $r = 0.497$ ($p = 1.79 \times 10^{-4}$), $\rho = 0.483$ ($p = 2.90 \times 10^{-4}$), $\text{MAE} = 1.42\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.782$ ($\text{EF@10\%} = 2.31\times$)
-   - **Cohort 2 ($N=49$, physiological signaling subset)**: $r = 0.537$ ($p = 7.03 \times 10^{-5}$), $\rho = 0.460$ ($p = 8.72 \times 10^{-4}$), $\text{MAE} = 1.26\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$ ($\text{EF@10\%} = 2.45\times$)
-   - **Cohort 3 ($N=46$, strictly peptide-sequence-disjoint signaling subset)**: $r = 0.548$ ($p = 8.06 \times 10^{-5}$), $\rho = 0.455$ ($p = 1.50 \times 10^{-3}$), $\text{MAE} = 1.26\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.787$ ($\text{EF@10\%} = 3.35\times$)
-   - **Cohort 4 ($N=22$, strictly $<35\%$ global receptor identity & sequence-disjoint)**: $r = 0.546$ ($p = 8.60 \times 10^{-3}$), $\rho = 0.483$, $\text{MAE} = 1.27\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.875$ ($\text{EF@10\%} = 3.67\times$, $\text{EF@20\%} = 2.20\times$)
+5. **Prospective Blind & Wet-Lab Calibrated Affinity Engine**: **ESM-2 Dual-Tower + Physics Ensemble** combining PCA-16 receptor/peptide protein language model representations (`facebook/esm2_t6_8M_UR50D`, fit strictly inside CV folds), 37D Sequence Biophysics, 2D cyclic/covalent topology flags (`109` cyclic, `39` covalent-contact), an expanded Verified-3D (`N=744`) structural tower, Nested 5×4 `GroupKFold` Positive Ridge meta-learner (`5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET`), and calibrated HADDOCK physics blend (`w=0.25`) trained on **1,451 complexes across 283 receptor families** (`CV r = 0.5165`, `MAE = 1.01 kcal/mol`) and evaluated across four external cohorts:
+   - **Cohort 1 ($N=52$, all external systems, 0% PDB ID overlap)**: Crystal $r = 0.558$ ($p = 1.75 \times 10^{-5}$), $\text{MAE} = 1.38\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$ ($\text{EF@10\%} = 2.31\times$); **End-to-end de novo docked**: $r = 0.592$ ($p = 3.72 \times 10^{-6}$), $\text{AUC} = 0.837$
+   - **Cohort 2 ($N=49$, physiological signaling subset)**: Crystal $r = 0.556$ ($p = 3.33 \times 10^{-5}$), $\text{MAE} = 1.23\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.775$; **End-to-end de novo docked**: $r = 0.566$, $\text{MAE} = 1.21$, $\text{AUC} = 0.825$
+   - **Cohort 3 ($N=46$, strictly peptide-sequence-disjoint signaling subset)**: Crystal $r = 0.572$ ($p = 3.28 \times 10^{-5}$), $\text{MAE} = 1.22\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.777$ ($\text{EF@20\%} = 2.51\times$); **End-to-end de novo docked**: $r = 0.582$, $\text{MAE} = 1.20$, $\text{AUC} = 0.830$ ($\text{EF@10\%} = 3.35\times$)
+   - **Cohort 4 ($N=22$, strictly $<35\%$ global receptor identity & sequence-disjoint)**: Crystal $r = 0.524$ ($p = 1.24 \times 10^{-2}$), $\text{MAE} = 1.16\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.800$; **End-to-end de novo docked**: $r = 0.561$, $\text{MAE} = 0.94\text{ kcal/mol}$, $\text{AUC} = 0.900$ ($\text{EF@10\%} = 3.67\times$)
    Combined with reference calibration on 14 standardized complexes ($\text{MAE} = 0.44\text{ kcal/mol}$, $\text{RMSE} = 0.55\text{ kcal/mol}$ self-consistency; legacy 96D leave-14-out $\text{MAE} = 0.89\text{ kcal/mol}$).
 6. **In Silico Lead Optimization (`amp-screen optimize-hit`)**: Automated alanine scanning to pinpoint hotspot residues and rational mutation scanning for structure-based affinity maturation.
 
@@ -34,7 +34,7 @@
 | **External Binary Calls** | Many external wrappers | Subprocess calls to `vina`, Meeko, OpenBabel | **Zero external binary calls in core docking engine (Pure Python/Gemmi/NumPy)** |
 | **Unknown Target Discovery** | Requires manual AlphaFold download | Requires PDB search | **Automated AFDB resolution via UniProt ID (e.g. P04637)** |
 | **Blind Docking / Cavities** | Days of global random sampling | Requires manual search box coordinates | **Automated 7-Ray PSP 5-Pocket Discovery & 0–100 Druggability** |
-| **Experimental Accuracy** | Gas-phase or uncalibrated ($\pm 3-5\text{ kcal/mol}$) | Empirical score with weak solution $K_d$ correlation | **Prospective ranking $\text{ROC-AUC}_{<100\text{ nM}} = 0.779\text{–}0.875$, $r = 0.537\text{–}0.548$, $\text{MAE} = 1.26\text{–}1.27\text{ kcal/mol}$ (Cohorts 2–4); $0.44\text{ kcal/mol}$ on 12 quantified reference targets** |
+| **Experimental Accuracy** | Gas-phase or uncalibrated ($\pm 3-5\text{ kcal/mol}$) | Empirical score with weak solution $K_d$ correlation | **Prospective ranking $\text{ROC-AUC}_{<100\text{ nM}} = 0.775\text{–}0.800$ ($0.825\text{–}0.900$ end-to-end docked), $r = 0.524\text{–}0.572$ ($0.561\text{–}0.592$ docked), $\text{MAE} = 1.16\text{–}1.23\text{ kcal/mol}$ ($0.94\text{–}1.21$ docked); $0.44\text{ kcal/mol}$ on 12 quantified reference targets** |
 | **Membrane Biophysics** | No membrane modeling | None | **Wimley-White interfacial scale, $\mu_H$, & Hemolysis Risk** |
 | **Secondary Structure** | Heavy sampling needed | Shatters peptide helices/strands | **Preserved via Ramachandran dihedrals & AF-Multimer/AF3** |
 | **Macrocycle Perception** | Manual topology scripting | Unconstrained | **Automatic SG-SG & cyclic topology locking** |
@@ -86,8 +86,8 @@ Peptide Library (FASTA / PDBs) ──► Target Protein (PDB / RCSB ID, with --r
 > [!NOTE]
 > **Understanding Biophysical Assay Noise & Calibration vs. Prospective Blind Evaluation:**  
 > In wet-lab biophysical experiments (ITC, SPR, NMR titration), typical inter-laboratory and experimental measurement noise ranges between **$\pm 0.3$ and $0.5\text{ kcal/mol}$** due to buffer variations, temperature differences, and baseline integration.  
-> - The **$\text{MAE} = 0.44\text{ kcal/mol}$** reported below evaluates **internal self-consistency and calibration bounds** when these 14 reference complexes are included in the 1,054 PDBbind training corpus.  
-> - For true **prospective blind generalization** on unseen targets with strictly 0% PDB-ID overlap, refer to the **52-Complex Prospective External Benchmark Suite** below (**$\text{MAE} = 1.26\text{ kcal/mol}$**, **$r = 0.537$**, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$ on $N=49$ signaling; **$r = 0.548$**, $\text{ROC-AUC} = 0.787$ on $N=46$ sequence-disjoint; **$r = 0.546$**, $\text{ROC-AUC} = 0.875$ on $N=22$ strictly $<35\%$ receptor-identity targets).
+> - The **$\text{MAE} = 0.44\text{ kcal/mol}$** reported below evaluates **internal self-consistency and calibration bounds** when these 14 reference complexes are included in the 1,451-complex training corpus.  
+> - For true **prospective blind generalization** on unseen targets with strictly 0% PDB-ID overlap, refer to the **52-Complex Prospective External Benchmark Suite** below (**$\text{MAE} = 1.23\text{ kcal/mol}$**, **$r = 0.556$**, $\text{ROC-AUC}_{<100\text{ nM}} = 0.775$ on $N=49$ signaling; **$r = 0.572$**, $\text{ROC-AUC} = 0.777$ on $N=46$ sequence-disjoint; **$r = 0.524$**, $\text{MAE} = 1.16$, $\text{ROC-AUC} = 0.800$ on $N=22$ strictly $<35\%$ receptor-identity targets; and **$r = 0.561\text{–}0.592$, $\text{AUC} = 0.825\text{–}0.900$** end-to-end from 1D sequence).
 
 The physics and solution thermodynamics engines were calibrated on **14 standardized benchmark co-crystal complexes** across 6 protein families (shipped inside `benchmarks/`). This benchmark evaluates physical force-field rescoring and the ESM-2 Dual-Tower + Physics ML ensemble predictions directly against published experimental wet-lab measurements ($K_d$ and $\Delta G^\circ$):
 
@@ -116,11 +116,11 @@ The physics and solution thermodynamics engines were calibrated on **14 standard
   - **MAE:** **`0.89 kcal/mol`**, **RMSE:** **`1.01 kcal/mol`**, **Pearson $r$:** **`0.686`** ($p = 6.76 \times 10^{-3}$), **Spearman $\rho$:** **`0.554`** ($p = 0.0396$)
 - **Physical Force-Field Alone (Uncalibrated HADDOCK Physics):**
   - **MAE:** `2.63 kcal/mol`, **RMSE:** `3.41 kcal/mol`, **Pearson $r$:** `0.452` ($p = 0.1398$), **Spearman $\rho$:** `0.378`
-- **1,054-Complex Training Corpus (52 Receptor Families, Nested 5×4 GroupKFold Cross-Validation, Zero Fold/Checkpoint/Target Leakage):**
-  - **Nested Positive Ridge Meta-Learner (`6.0% RF + 9.8% ET + 42.4% CB + 41.9% LGB` on ESM-2 PCA-16 + 37D Sequence Biophysics):** Cross-Validated Pearson $r$: **`0.4083`** ($p = 1.31 \times 10^{-43}$), Spearman $\rho$: **`0.3480`**, $\text{MAE} = \mathbf{0.648\text{ pKd}}$ (~$0.88\text{ kcal/mol}$), $\text{RMSE} = \mathbf{0.794\text{ pKd}}$ (~$1.08\text{ kcal/mol}$), across 741 multi-chain wwPDB 3D structures (`347` verified hetero-peptide 3D, `96` protein-protein 3D, `298` homodimer 3D) and `313` sequence-prior entries (`960/1,054` resolved to primary PubMed/DOI citations). Individual base learners in nested CV: **CatBoost** $r = \mathbf{0.4555}$ ($\rho = 0.4021$, $\text{MAE} = 0.616\text{ pKd}$), **LightGBM** $r = \mathbf{0.4472}$ ($\rho = 0.4098$, $\text{MAE} = 0.620\text{ pKd}$).
+- **1,451-Complex Hybrid Training Corpus (283 Receptor Families, Nested 5×4 GroupKFold Cross-Validation, Zero Fold/Checkpoint/Target Leakage):**
+  - **Nested Positive Ridge Meta-Learner (`5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET` on 71D PLM+Seq+Cyc/Cov & 130D Ver3D):** Cross-Validated Pearson $r$: **`0.5165`** ($p = 9.07 \times 10^{-100}$), Spearman $\rho$: **`0.4802`**, $\text{MAE} = \mathbf{0.743\text{ pKd}}$ (~$1.01\text{ kcal/mol}$), $\text{RMSE} = \mathbf{0.992\text{ pKd}}$ (~$1.35\text{ kcal/mol}$), including **`744` Verified Hetero-Peptide 3D** structures (`347` PDBbind/PepBDB + `397` non-immunology PPB-Affinity wwPDB co-crystals) and `109` cyclic / `39` covalent-contact complexes. Individual base learners in nested CV: **LightGBM** $r = \mathbf{0.5060}$, **Verified-3D ET** $r = \mathbf{0.5045}$, **CatBoost** $r = \mathbf{0.5014}$.
 
 > [!IMPORTANT]
-> **Scientific Rigor & Scope:** The 12 experimentally quantified co-crystals serve as a gold-standard sanity check validating that calibrated predictions closely track wet-lab solution affinities across diverse peptide lengths (5–13 residues) and receptor families (SH3, SH2, PDZ, Chaperone, Apoptosis). The GroupKFold cross-validation across 52 distinct protein families verifies generalization to novel receptor targets.
+> **Scientific Rigor & Scope:** The 12 experimentally quantified co-crystals serve as a gold-standard sanity check validating that calibrated predictions closely track wet-lab solution affinities across diverse peptide lengths (5–13 residues) and receptor families (SH3, SH2, PDZ, Chaperone, Apoptosis). The GroupKFold cross-validation across 283 distinct protein families verifies generalization to novel receptor targets.
 >
 > 100% reproducible via `python run_benchmarks.py` or `amp-screen benchmark --run-all`.
 
@@ -128,7 +128,7 @@ The physics and solution thermodynamics engines were calibrated on **14 standard
 
 ### 🌐 Prospective External Benchmark Suite ($N=52$ Co-Crystals, Strictly 0% Training Overlap)
 
-To strictly test **out-of-distribution, blind generalization** on protein-peptide systems with **zero overlap** with the 1,054 PDBbind training dataset (`data/pdbbind_peptide_affinity_dataset.csv`), we scaled and evaluated an independent test suite of **52 high-resolution co-crystal structures** (matching the size of the London et al. FlexPepDock benchmark suite) with published ITC, SPR, and FP solution affinities:
+To strictly test **out-of-distribution, blind generalization** on protein-peptide systems with **zero overlap** with the 1,451-complex training dataset (`amp_screen/data/pdbbind_peptide_affinity_dataset.csv`), we scaled and evaluated an independent test suite of **52 high-resolution co-crystal structures** (matching the size of the London et al. FlexPepDock benchmark suite) with published ITC, SPR, and FP solution affinities:
 
 | PDB ID | Target Receptor | Peptide Name | Sequence ($L$) | Exp $K_d$ | Exp $\Delta G^\circ$ | HADDOCK | Phys $\Delta G$ | **ML $\Delta G$** | **ML $K_d$** | Absolute Error | Citation |
 | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -280,7 +280,7 @@ conda activate amp-screen
 AMP-Screen requires **no external docking binaries** (AutoDock Vina is completely removed). Standard Python packages handle all docking, coordinates, and biophysics:
 
 ```bash
-# Base installation (includes pre-trained 1,054-complex Pent-Ensemble and dataset):
+# Base installation (includes pre-trained 1,451-complex ESM-2 Dual-Tower ensemble and dataset):
 pip install .
 
 # Optional extras:
@@ -573,17 +573,16 @@ screening_results/
 
 AMP-Screen ships with curated, reproducible training and validation datasets in `data/`, allowing all machine learning components to be retrained, verified, or fine-tuned on custom experimental data:
 
-### Protein-Peptide Complex Affinity Dataset (`data/pdbbind_peptide_affinity_dataset.csv`)
-- **Sample Cohort ($N=1,054$):** Curated protein-peptide complexes from PDBbind (v2020) and PepBDB across 52 distinct receptor families (SH3, SH2, PDZ, Serine/Cysteine/Aspartic Proteases, Chaperones, Bromodomains, Chromodomains, Apoptosis regulators MDM2/Bcl-2, MHC Class I/II, Nuclear Receptors, and Kinases) with experimentally measured $K_d$/$K_i$/$\text{IC}_{50}$ ($\text{p}K_d$ values).
-- **Features:** 96 leak-free dimensions (20 atomic element pair distance counts $\le 4.0\text{ \AA}$ and $4.0 - 8.0\text{ \AA}$, HADDOCK explicit physics terms, BSA, salt bridges, hydrogen bonds, hydrophobic contacts, net charge, contact density, amino acid composition, sequence length, isoelectric point, hydropathy, secondary structure propensities, energetic partition ratios, detailed amino acid fractions, shell ratios, rotatable bonds, stereochemical indices, Wimley-White interfacial & octanol partition scales, Eisenberg consensus hydrophobicity, carbon-carbon close packing fraction, contact densities per BSA, and deep groove burial fraction).
-- **Zero-Fold-, Zero-Checkpoint-, & Zero-Target-Leakage Nested Cross-Validation (5×4 GroupKFold across 52 Receptor Families; 347 Verified Hetero-Peptide 3D + 96 Protein-Protein 3D + 298 Homodimer 3D + 313 Calibrated Sequence-Biophysics; 960/1,054 Primary PMID/DOI Citations via RCSB GraphQL):**
-  - **ESM-2 Dual-Tower Positive Ridge Meta-Learner (`6.0% RF + 9.8% ET + 42.4% CB + 41.9% LGB` on ESM-2 PCA-16 + 37D Sequence Biophysics):** Pearson $r = \mathbf{0.4083}$ ($p = 1.31 \times 10^{-43}$), Spearman $\rho = \mathbf{0.3480}$, $\text{MAE} = \mathbf{0.648\text{ pKd}}$ (~$0.88\text{ kcal/mol}$), $\text{RMSE} = \mathbf{0.794\text{ pKd}}$ (~$1.08\text{ kcal/mol}$). Individual base learners: **CatBoost** $r = \mathbf{0.4555}$ ($\rho = 0.4021$, $\text{MAE} = 0.616\text{ pKd}$), **LightGBM** $r = \mathbf{0.4472}$ ($\rho = 0.4098$, $\text{MAE} = 0.620\text{ pKd}$).
-  - **Robust Target-Centered Deep ResNet (Group-Disjoint Early Stopping on 69D PLM+Seq):** Pearson $r = \mathbf{0.3517}$ ($p = 4.85 \times 10^{-32}$), Spearman $\rho = \mathbf{0.3080}$, $\text{MAE} = 0.695\text{ pKd}$.
+### Protein-Peptide Complex Affinity Dataset (`amp_screen/data/pdbbind_peptide_affinity_dataset.csv`)
+- **Sample Cohort ($N=1,451$):** Curated hybrid corpus of protein-peptide complexes across **283 distinct receptor families** (`1,054` PDBbind v2020 + PepBDB entries across 52 families plus `397` non-immunology PPB-Affinity verified hetero-peptide 3D wwPDB complexes across 237 families, including `744` verified hetero-peptide 3D complexes, `109` cyclic peptides, and `39` covalent-contact complexes) with experimentally measured $K_d$/$K_i$/$\text{IC}_{50}$ ($\text{p}K_d$ values).
+- **Features:** 96 leak-free structural/physical/sequence dimensions + 32D PCA-16 ESM-2 PLM embeddings + 2D cyclic/covalent topology flags (`71D` Sequence+PLM+Topology tower and `130D` Verified-3D structural tower).
+- **Zero-Fold-, Zero-Checkpoint-, & Zero-Target-Leakage Nested Cross-Validation (5×4 GroupKFold across 283 Receptor Families):**
+  - **ESM-2 Dual-Tower Positive Ridge Meta-Learner (`5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET`):** Pearson $r = \mathbf{0.5165}$ ($p = 9.07 \times 10^{-100}$), Spearman $\rho = \mathbf{0.4802}$, $\text{MAE} = \mathbf{0.743\text{ pKd}}$ (~$1.01\text{ kcal/mol}$), $\text{RMSE} = \mathbf{0.992\text{ pKd}}$ (~$1.35\text{ kcal/mol}$). Individual base learners: **LightGBM** $r = \mathbf{0.5060}$, **Verified-3D ET** $r = \mathbf{0.5045}$, **CatBoost** $r = \mathbf{0.5014}$.
   - **Independent Blind External Benchmark ($N=52$ zero-PDB-overlap co-crystals across 4 cohorts, `w_phys=0.25`):**
-    - Cohort 1 ($N=52$ All): Pearson $r = 0.497$, Spearman $\rho = 0.483$, $\text{MAE} = 1.42\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.782$ ($\text{EF@10\%} = 2.31\times$).
-    - Cohort 2 ($N=49$ Signaling): Pearson $r = 0.537$, Spearman $\rho = 0.460$, $\text{MAE} = 1.26\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$ ($\text{EF@10\%} = 2.45\times$).
-    - Cohort 3 ($N=46$ Sequence-Disjoint): Pearson $r = 0.548$, Spearman $\rho = 0.455$, $\text{MAE} = 1.26\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.787$ ($\text{EF@10\%} = 3.35\times$).
-    - Cohort 4 ($N=22$ $<35\%$ Global Receptor Identity & Sequence-Disjoint): Pearson $r = 0.546$, Spearman $\rho = 0.483$, $\text{MAE} = 1.27\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.875$ ($\text{EF@10\%} = 3.67\times$).
+    - Cohort 1 ($N=52$ All): Crystal $r = 0.558$, $\text{MAE} = 1.38\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$; **End-to-end de novo docked**: $r = 0.592$, $\text{AUC} = 0.837$.
+    - Cohort 2 ($N=49$ Signaling): Crystal $r = 0.556$, $\text{MAE} = 1.23\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.775$; **End-to-end de novo docked**: $r = 0.566$, $\text{MAE} = 1.21$, $\text{AUC} = 0.825$.
+    - Cohort 3 ($N=46$ Sequence-Disjoint): Crystal $r = 0.572$, $\text{MAE} = 1.22\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.777$; **End-to-end de novo docked**: $r = 0.582$, $\text{MAE} = 1.20$, $\text{AUC} = 0.830$ ($\text{EF@10\%} = 3.35\times$).
+    - Cohort 4 ($N=22$ $<35\%$ Global Receptor Identity & Sequence-Disjoint): Crystal $r = 0.524$, $\text{MAE} = 1.16\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.800$; **End-to-end de novo docked**: $r = 0.561$, $\text{MAE} = 0.94\text{ kcal/mol}$, $\text{AUC} = 0.900$ ($\text{EF@10\%} = 3.67\times$).
 - **Retrain Command:**
   ```bash
   # Defaults automatically resolve to the package-bundled dataset and model
@@ -600,7 +599,7 @@ AMP-Screen ships with curated, reproducible training and validation datasets in 
 Run the comprehensive unit test, benchmark, and regression test suites:
 
 ```bash
-# 1. Train or re-evaluate complex affinity ensemble (1,054 complexes, GroupKFold CV across 52 families)
+# 1. Train or re-evaluate complex affinity ensemble (1,451 complexes, GroupKFold CV across 283 families)
 python train_ml_model.py
 
 # 2. Run Standardized Co-Crystal Benchmark Suite (14 complexes, bound co-crystal pose rescoring)
