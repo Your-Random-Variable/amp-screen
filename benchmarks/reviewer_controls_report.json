@@ -1,0 +1,754 @@
+{
+  "bootstrap_crystal": {
+    "Cohort 1": {
+      "n": 52,
+      "r": 0.558,
+      "r_ci95": [
+        0.314,
+        0.732
+      ],
+      "p_r": 1.749e-05,
+      "rho": 0.486,
+      "rho_ci95": [
+        0.212,
+        0.689
+      ],
+      "mae": 1.38,
+      "mae_ci95": [
+        1.124,
+        1.653
+      ],
+      "rmse": 1.69,
+      "rmse_ci95": [
+        1.368,
+        2.019
+      ],
+      "pos_100nm": "15/52",
+      "auc_100nm": 0.779,
+      "auc_100nm_ci95": [
+        0.615,
+        0.909
+      ],
+      "pos_1um": "27/52",
+      "auc_1um": 0.75,
+      "auc_1um_ci95": [
+        0.598,
+        0.871
+      ]
+    },
+    "Cohort 2": {
+      "n": 49,
+      "r": 0.556,
+      "r_ci95": [
+        0.315,
+        0.723
+      ],
+      "p_r": 3.331e-05,
+      "rho": 0.466,
+      "rho_ci95": [
+        0.199,
+        0.665
+      ],
+      "mae": 1.23,
+      "mae_ci95": [
+        1.02,
+        1.452
+      ],
+      "rmse": 1.45,
+      "rmse_ci95": [
+        1.222,
+        1.657
+      ],
+      "pos_100nm": "12/49",
+      "auc_100nm": 0.775,
+      "auc_100nm_ci95": [
+        0.602,
+        0.912
+      ],
+      "pos_1um": "24/49",
+      "auc_1um": 0.742,
+      "auc_1um_ci95": [
+        0.586,
+        0.87
+      ]
+    },
+    "Cohort 3": {
+      "n": 46,
+      "r": 0.572,
+      "r_ci95": [
+        0.309,
+        0.744
+      ],
+      "p_r": 3.278e-05,
+      "rho": 0.463,
+      "rho_ci95": [
+        0.184,
+        0.676
+      ],
+      "mae": 1.22,
+      "mae_ci95": [
+        0.999,
+        1.446
+      ],
+      "rmse": 1.44,
+      "rmse_ci95": [
+        1.215,
+        1.657
+      ],
+      "pos_100nm": "11/46",
+      "auc_100nm": 0.777,
+      "auc_100nm_ci95": [
+        0.589,
+        0.925
+      ],
+      "pos_1um": "21/46",
+      "auc_1um": 0.747,
+      "auc_1um_ci95": [
+        0.584,
+        0.877
+      ]
+    },
+    "Cohort 4": {
+      "n": 22,
+      "r": 0.524,
+      "r_ci95": [
+        0.194,
+        0.755
+      ],
+      "p_r": 0.01239,
+      "rho": 0.429,
+      "rho_ci95": [
+        0.015,
+        0.727
+      ],
+      "mae": 1.16,
+      "mae_ci95": [
+        0.882,
+        1.456
+      ],
+      "rmse": 1.36,
+      "rmse_ci95": [
+        1.045,
+        1.649
+      ],
+      "pos_100nm": "2/22",
+      "auc_100nm": 0.8,
+      "auc_100nm_ci95": [
+        0.599,
+        0.952
+      ],
+      "pos_1um": "7/22",
+      "auc_1um": 0.752,
+      "auc_1um_ci95": [
+        0.516,
+        0.952
+      ]
+    }
+  },
+  "bootstrap_denovo": {
+    "Cohort 1": {
+      "n": 52,
+      "r": 0.592,
+      "r_ci95": [
+        0.402,
+        0.748
+      ],
+      "p_r": 3.718e-06,
+      "rho": 0.571,
+      "rho_ci95": [
+        0.36,
+        0.733
+      ],
+      "mae": 1.38,
+      "mae_ci95": [
+        1.098,
+        1.698
+      ],
+      "rmse": 1.76,
+      "rmse_ci95": [
+        1.397,
+        2.129
+      ],
+      "pos_100nm": "15/52",
+      "auc_100nm": 0.837,
+      "auc_100nm_ci95": [
+        0.711,
+        0.936
+      ],
+      "pos_1um": "27/52",
+      "auc_1um": 0.767,
+      "auc_1um_ci95": [
+        0.623,
+        0.887
+      ]
+    },
+    "Cohort 2": {
+      "n": 49,
+      "r": 0.566,
+      "r_ci95": [
+        0.347,
+        0.727
+      ],
+      "p_r": 2.289e-05,
+      "rho": 0.534,
+      "rho_ci95": [
+        0.295,
+        0.704
+      ],
+      "mae": 1.21,
+      "mae_ci95": [
+        0.984,
+        1.467
+      ],
+      "rmse": 1.48,
+      "rmse_ci95": [
+        1.229,
+        1.741
+      ],
+      "pos_100nm": "12/49",
+      "auc_100nm": 0.825,
+      "auc_100nm_ci95": [
+        0.673,
+        0.932
+      ],
+      "pos_1um": "24/49",
+      "auc_1um": 0.751,
+      "auc_1um_ci95": [
+        0.597,
+        0.871
+      ]
+    },
+    "Cohort 3": {
+      "n": 46,
+      "r": 0.582,
+      "r_ci95": [
+        0.349,
+        0.746
+      ],
+      "p_r": 2.237e-05,
+      "rho": 0.534,
+      "rho_ci95": [
+        0.279,
+        0.715
+      ],
+      "mae": 1.2,
+      "mae_ci95": [
+        0.948,
+        1.447
+      ],
+      "rmse": 1.47,
+      "rmse_ci95": [
+        1.196,
+        1.719
+      ],
+      "pos_100nm": "11/46",
+      "auc_100nm": 0.83,
+      "auc_100nm_ci95": [
+        0.678,
+        0.951
+      ],
+      "pos_1um": "21/46",
+      "auc_1um": 0.753,
+      "auc_1um_ci95": [
+        0.595,
+        0.884
+      ]
+    },
+    "Cohort 4": {
+      "n": 22,
+      "r": 0.561,
+      "r_ci95": [
+        0.229,
+        0.789
+      ],
+      "p_r": 0.006565,
+      "rho": 0.502,
+      "rho_ci95": [
+        0.082,
+        0.789
+      ],
+      "mae": 0.94,
+      "mae_ci95": [
+        0.649,
+        1.265
+      ],
+      "rmse": 1.2,
+      "rmse_ci95": [
+        0.844,
+        1.554
+      ],
+      "pos_100nm": "2/22",
+      "auc_100nm": 0.9,
+      "auc_100nm_ci95": [
+        0.75,
+        1.0
+      ],
+      "pos_1um": "7/22",
+      "auc_1um": 0.752,
+      "auc_1um_ci95": [
+        0.47,
+        0.971
+      ]
+    }
+  },
+  "mean_baseline": {
+    "train_mean_dg": -8.712,
+    "cv_mae": 1.21,
+    "cv_rmse": 1.576,
+    "Cohort 1": {
+      "mae": 1.59,
+      "rmse": 1.96
+    },
+    "Cohort 2": {
+      "mae": 1.42,
+      "rmse": 1.7
+    },
+    "Cohort 3": {
+      "mae": 1.46,
+      "rmse": 1.71
+    },
+    "Cohort 4": {
+      "mae": 1.35,
+      "rmse": 1.59
+    }
+  },
+  "ablations": {
+    "37D_Seq_Only": {
+      "Cohort 1": {
+        "r": 0.341,
+        "mae": 1.52,
+        "auc_1um": 0.67
+      },
+      "Cohort 2": {
+        "r": 0.429,
+        "mae": 1.35,
+        "auc_1um": 0.692
+      },
+      "Cohort 3": {
+        "r": 0.47,
+        "mae": 1.34,
+        "auc_1um": 0.693
+      },
+      "Cohort 4": {
+        "r": 0.526,
+        "mae": 1.32,
+        "auc_1um": 0.733
+      }
+    },
+    "Peptide_Only_53D": {
+      "Cohort 1": {
+        "r": 0.435,
+        "mae": 1.48,
+        "auc_1um": 0.696
+      },
+      "Cohort 2": {
+        "r": 0.44,
+        "mae": 1.33,
+        "auc_1um": 0.682
+      },
+      "Cohort 3": {
+        "r": 0.49,
+        "mae": 1.31,
+        "auc_1um": 0.684
+      },
+      "Cohort 4": {
+        "r": 0.496,
+        "mae": 1.31,
+        "auc_1um": 0.657
+      }
+    },
+    "ESM2_Only_32D": {
+      "Cohort 1": {
+        "r": 0.596,
+        "mae": 1.34,
+        "auc_1um": 0.754
+      },
+      "Cohort 2": {
+        "r": 0.588,
+        "mae": 1.21,
+        "auc_1um": 0.74
+      },
+      "Cohort 3": {
+        "r": 0.606,
+        "mae": 1.2,
+        "auc_1um": 0.747
+      },
+      "Cohort 4": {
+        "r": 0.467,
+        "mae": 1.24,
+        "auc_1um": 0.714
+      }
+    },
+    "TowerA_71D_Only": {
+      "Cohort 1": {
+        "r": 0.584,
+        "mae": 1.36,
+        "auc_1um": 0.748
+      },
+      "Cohort 2": {
+        "r": 0.568,
+        "mae": 1.23,
+        "auc_1um": 0.73
+      },
+      "Cohort 3": {
+        "r": 0.598,
+        "mae": 1.21,
+        "auc_1um": 0.737
+      },
+      "Cohort 4": {
+        "r": 0.522,
+        "mae": 1.22,
+        "auc_1um": 0.743
+      }
+    },
+    "TowerB_Ver3D_130D_Only": {
+      "Cohort 1": {
+        "r": 0.459,
+        "mae": 1.45,
+        "auc_1um": 0.692
+      },
+      "Cohort 2": {
+        "r": 0.455,
+        "mae": 1.3,
+        "auc_1um": 0.683
+      },
+      "Cohort 3": {
+        "r": 0.453,
+        "mae": 1.31,
+        "auc_1um": 0.693
+      },
+      "Cohort 4": {
+        "r": 0.391,
+        "mae": 1.3,
+        "auc_1um": 0.686
+      }
+    },
+    "Pure_ML_w0": {
+      "Cohort 1": {
+        "r": 0.568,
+        "mae": 1.38,
+        "auc_1um": 0.744
+      },
+      "Cohort 2": {
+        "r": 0.556,
+        "mae": 1.25,
+        "auc_1um": 0.73
+      },
+      "Cohort 3": {
+        "r": 0.577,
+        "mae": 1.24,
+        "auc_1um": 0.737
+      },
+      "Cohort 4": {
+        "r": 0.505,
+        "mae": 1.25,
+        "auc_1um": 0.762
+      }
+    },
+    "Physics_Only": {
+      "Cohort 1": {
+        "r": 0.388,
+        "mae": 1.48,
+        "auc_1um": 0.695
+      },
+      "Cohort 2": {
+        "r": 0.399,
+        "mae": 1.3,
+        "auc_1um": 0.69
+      },
+      "Cohort 3": {
+        "r": 0.41,
+        "mae": 1.29,
+        "auc_1um": 0.696
+      },
+      "Cohort 4": {
+        "r": 0.419,
+        "mae": 1.04,
+        "auc_1um": 0.743
+      }
+    },
+    "DualTower_Crystal_w025": {
+      "Cohort 1": {
+        "r": 0.558,
+        "mae": 1.38,
+        "auc_1um": 0.75
+      },
+      "Cohort 2": {
+        "r": 0.556,
+        "mae": 1.23,
+        "auc_1um": 0.742
+      },
+      "Cohort 3": {
+        "r": 0.572,
+        "mae": 1.22,
+        "auc_1um": 0.747
+      },
+      "Cohort 4": {
+        "r": 0.524,
+        "mae": 1.16,
+        "auc_1um": 0.752
+      }
+    },
+    "DualTower_DeNovo_w025": {
+      "Cohort 1": {
+        "r": 0.592,
+        "mae": 1.38,
+        "auc_1um": 0.767
+      },
+      "Cohort 2": {
+        "r": 0.566,
+        "mae": 1.21,
+        "auc_1um": 0.751
+      },
+      "Cohort 3": {
+        "r": 0.582,
+        "mae": 1.2,
+        "auc_1um": 0.753
+      },
+      "Cohort 4": {
+        "r": 0.561,
+        "mae": 0.94,
+        "auc_1um": 0.752
+      }
+    }
+  },
+  "paired_tests": {
+    "DualTower_Crystal vs 37D_Seq_Only": {
+      "Cohort 1": {
+        "r1": 0.558,
+        "r2": 0.341,
+        "delta_r": 0.216,
+        "delta_ci95": [
+          0.018,
+          0.425
+        ],
+        "steiger_z": 2.819,
+        "steiger_p": 0.0048
+      },
+      "Cohort 3": {
+        "r1": 0.572,
+        "r2": 0.47,
+        "delta_r": 0.102,
+        "delta_ci95": [
+          -0.045,
+          0.245
+        ],
+        "steiger_z": 1.466,
+        "steiger_p": 0.1427
+      }
+    },
+    "DualTower_Crystal vs Peptide_Only_53D": {
+      "Cohort 1": {
+        "r1": 0.558,
+        "r2": 0.435,
+        "delta_r": 0.122,
+        "delta_ci95": [
+          -0.007,
+          0.238
+        ],
+        "steiger_z": 2.069,
+        "steiger_p": 0.0385
+      },
+      "Cohort 3": {
+        "r1": 0.572,
+        "r2": 0.49,
+        "delta_r": 0.082,
+        "delta_ci95": [
+          -0.05,
+          0.233
+        ],
+        "steiger_z": 1.369,
+        "steiger_p": 0.1712
+      }
+    },
+    "DualTower_Crystal vs Pure_ML_w0": {
+      "Cohort 1": {
+        "r1": 0.558,
+        "r2": 0.568,
+        "delta_r": -0.01,
+        "delta_ci95": [
+          -0.064,
+          0.037
+        ],
+        "steiger_z": -0.343,
+        "steiger_p": 0.7314
+      },
+      "Cohort 3": {
+        "r1": 0.572,
+        "r2": 0.577,
+        "delta_r": -0.005,
+        "delta_ci95": [
+          -0.066,
+          0.056
+        ],
+        "steiger_z": -0.149,
+        "steiger_p": 0.8819
+      }
+    },
+    "DualTower_Crystal vs Physics_Only": {
+      "Cohort 1": {
+        "r1": 0.558,
+        "r2": 0.388,
+        "delta_r": 0.17,
+        "delta_ci95": [
+          0.047,
+          0.299
+        ],
+        "steiger_z": 2.364,
+        "steiger_p": 0.0181
+      },
+      "Cohort 3": {
+        "r1": 0.572,
+        "r2": 0.41,
+        "delta_r": 0.162,
+        "delta_ci95": [
+          0.014,
+          0.31
+        ],
+        "steiger_z": 2.169,
+        "steiger_p": 0.0301
+      }
+    },
+    "DualTower_DeNovo vs 37D_Seq_Only": {
+      "Cohort 1": {
+        "r1": 0.592,
+        "r2": 0.341,
+        "delta_r": 0.251,
+        "delta_ci95": [
+          0.065,
+          0.453
+        ],
+        "steiger_z": 2.784,
+        "steiger_p": 0.0054
+      },
+      "Cohort 3": {
+        "r1": 0.582,
+        "r2": 0.47,
+        "delta_r": 0.111,
+        "delta_ci95": [
+          -0.046,
+          0.28
+        ],
+        "steiger_z": 1.192,
+        "steiger_p": 0.2331
+      }
+    },
+    "DualTower_DeNovo vs Peptide_Only_53D": {
+      "Cohort 1": {
+        "r1": 0.592,
+        "r2": 0.435,
+        "delta_r": 0.157,
+        "delta_ci95": [
+          0.011,
+          0.292
+        ],
+        "steiger_z": 1.924,
+        "steiger_p": 0.0543
+      },
+      "Cohort 3": {
+        "r1": 0.582,
+        "r2": 0.49,
+        "delta_r": 0.092,
+        "delta_ci95": [
+          -0.084,
+          0.286
+        ],
+        "steiger_z": 0.967,
+        "steiger_p": 0.3333
+      }
+    },
+    "DualTower_DeNovo vs DualTower_Crystal": {
+      "Cohort 1": {
+        "r1": 0.592,
+        "r2": 0.558,
+        "delta_r": 0.035,
+        "delta_ci95": [
+          -0.097,
+          0.188
+        ],
+        "steiger_z": 0.436,
+        "steiger_p": 0.6632
+      },
+      "Cohort 3": {
+        "r1": 0.582,
+        "r2": 0.572,
+        "delta_r": 0.01,
+        "delta_ci95": [
+          -0.162,
+          0.199
+        ],
+        "steiger_z": 0.101,
+        "steiger_p": 0.9192
+      }
+    }
+  },
+  "receptor_shuffle": {
+    "n_perms": 100,
+    "c1_obs_r": 0.558,
+    "c1_shuf_mean": 0.461,
+    "c1_shuf_sd": 0.037,
+    "c1_perm_p": 0.01,
+    "c3_obs_r": 0.572,
+    "c3_shuf_mean": 0.494,
+    "c3_shuf_sd": 0.041,
+    "c3_perm_p": 0.03
+  },
+  "within_family": {
+    "clusters": [
+      {
+        "family": "14-3-3",
+        "n": 3,
+        "crystal_rho": -0.5,
+        "denovo_rho": -0.5
+      },
+      {
+        "family": "Bcl-2 Family",
+        "n": 3,
+        "crystal_rho": 1.0,
+        "denovo_rho": 1.0
+      },
+      {
+        "family": "Keap1",
+        "n": 3,
+        "crystal_rho": 0.5,
+        "denovo_rho": 0.5
+      },
+      {
+        "family": "MDM2/MDMX",
+        "n": 4,
+        "crystal_rho": -0.2,
+        "denovo_rho": -0.2
+      },
+      {
+        "family": "PDZ",
+        "n": 4,
+        "crystal_rho": -0.2,
+        "denovo_rho": 0.0
+      },
+      {
+        "family": "SH2",
+        "n": 3,
+        "crystal_rho": -1.0,
+        "denovo_rho": -1.0
+      },
+      {
+        "family": "SH3",
+        "n": 3,
+        "crystal_rho": 0.5,
+        "denovo_rho": 0.5
+      }
+    ],
+    "pooled_demeaned_n": 23,
+    "crystal_within_r": 0.153,
+    "denovo_within_r": 0.12
+  },
+  "scrambled_decoy_control": {
+    "n_pairs": 52,
+    "native_mean_dg": -8.317,
+    "decoy_mean_dg": -8.353,
+    "mean_delta_dg": -0.036,
+    "native_beats_decoy_count": 25,
+    "wilcoxon_p_less": 0.4816,
+    "auc_native_vs_scrambled": 0.479
+  }
+}

@@ -1,43 +1,37 @@
-# AMP-Screen: a high-throughput Cartesian docking, cavity discovery, and calibrated ensemble affinity scoring framework for protein–peptide therapeutics
+# AMP-Screen: Cartesian docking, cavity discovery, and calibrated affinity scoring for protein–peptide interactions
 
 **Target Track:** *Bioinformatics* — Original Paper (6–8 pages)  
-**Ankur Singh$^{1,*}$**
+**[First Author Name]$^{1,*}$** *[Note: Add full author list, ORCID iDs, real institutional affiliation, city/country, and corresponding email before submission]*
 
-$^{1}$Department of Computational Biology & Molecular Biophysics  
-$^*$To whom correspondence should be addressed: `ankur.singh.res@gmail.com`
+$^{1}$[Department, Institution, City, Country]  
+$^*$To whom correspondence should be addressed: `[corresponding.email@institution.edu]`
 
 ---
 
 ## Abstract
 
-**Motivation:** Protein–peptide interactions (PPIs) mediate over 40% of cellular regulatory networks and represent key targets for peptide therapeutics and antimicrobial peptides (AMPs). However, computational screening of flexible peptides remains constrained by a fundamental methodological dichotomy: small-molecule docking algorithms suffer catastrophic search-space explosion across 30–50 rotatable bonds, while state-of-the-art structural prediction architectures (e.g. AlphaFold-Multimer and AlphaFold 3) predict co-complex coordinates but output structural confidence metrics ($\text{pLDDT}$, $\text{ipTM}$) rather than quantitative solution binding thermodynamics ($\Delta G^\circ$ and $K_d$). Consequently, high-throughput virtual screening of expansive peptide libraries against defined or cryptic target pockets remains largely inaccessible without high-performance multi-GPU clusters.
+**Motivation:** Screening peptide libraries against protein targets faces a dual bottleneck: small-molecule docking engines suffer search-space explosion across >30 peptide torsional degrees of freedom, whereas deep-learning structure predictors (e.g. AlphaFold-Multimer and AlphaFold 3) output structural confidence ($\text{pLDDT}$, $\text{ipTM}$) rather than solution binding free energies ($\Delta G^\circ$ or $K_d$).
 
-**Results:** We present **AMP-Screen**, an open-source, high-throughput computational suite designed specifically for protein–peptide virtual screening, cavity discovery, and calibrated binding affinity prediction. AMP-Screen eliminates PDBQT conversions, united-atom approximations, and external binary wrappers, operating entirely in native 3D Cartesian coordinates ($\text{\AA}$) via Gemmi and NumPy. The engine integrates: (i) an automated 7-ray Protein–Solvent–Protein (PSP) grid search identifying putative surface cavities and ranking them by a 0–100 Druggability Index; (ii) a longitudinal pocket-cleft eigenvector docking algorithm with Nelder–Mead downhill simplex interface relaxation; (iii) an explicit force field grounded in HADDOCK 2.4 physics; and (iv) an **ESM-2 Dual-Tower + Physics Ensemble** combining in-fold PCA-16 ESM-2 (`facebook/esm2_t6_8M_UR50D`) peptide/receptor embeddings with 37D sequence biophysics, explicit cyclic/covalent topology flags, an expanded Verified-3D (`N=744`) structural tower, Nested 5×4 `GroupKFold` Positive Ridge stacking, and calibrated HADDOCK physics (`w=0.25`) trained across **1,451 curated complexes** spanning **283 distinct receptor families** (achieving family-disjoint CV $r = 0.5165$, $p = 9.07 \times 10^{-100}$, $\text{MAE} = 1.01\text{ kcal/mol}$). Evaluated on an independent, prospective external blind test suite of 52 high-resolution co-crystals with strictly 0% PDB-ID overlap, AMP-Screen achieves Pearson $r = 0.558$ ($p = 1.75 \times 10^{-5}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$, $\text{EF@10\%} = 2.31\times$) across all 52 complexes, $r = 0.556$ ($p = 3.33 \times 10^{-5}$, $\text{MAE} = 1.23\text{ kcal/mol}$) on physiological signaling targets ($N=49$), $r = 0.572$ ($p = 3.28 \times 10^{-5}$, $\text{MAE} = 1.22\text{ kcal/mol}$, $\text{EF@20\%} = 2.51\times$) on peptide-sequence-disjoint targets ($N=46$), and $r = 0.524$ ($p = 1.24 \times 10^{-2}$, $\text{MAE} = 1.16\text{ kcal/mol}$, $\text{ROC-AUC} = 0.800$) on strictly $<35\%$ global receptor-identity targets ($N=22$), screening in 2–5 seconds per peptide on standard CPU hardware.
+**Results:** We present **AMP-Screen** (`v1.13.0`), an open-source, CPU-only Python framework operating directly in 3D Cartesian coordinates ($\text{\AA}$) via Gemmi and NumPy. AMP-Screen integrates: (i) 7-ray Protein–Solvent–Protein (PSP) cavity discovery; (ii) eigenvector-aligned rigid-body geometric surface docking with 6-DOF Nelder–Mead relaxation (`PeptideBuilder` priors); (iii) an explicit HADDOCK 2.4 energy function; and (iv) an **ESM-2 Dual-Tower + Physics Ensemble** (`facebook/esm2_t6_8M_UR50D` in-fold PCA-16, 37D sequence biophysics, 2D cyclic/covalent flags, and a 130D Verified-3D structural tower) trained on 1,451 complexes across 283 receptor families (`GroupKFold` CV $r = 0.517$, $\text{MAE} = 1.01\text{ kcal/mol}$). On $N=52$ external co-crystals with 0% PDB overlap (max release year 2019 vs training max 2020), AMP-Screen achieves Pearson $r = 0.558$ (95% CI $[0.314, 0.732]$; $\text{MAE} = 1.38\text{ kcal/mol}$; $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$, $15/52$ positives) on crystal poses and $r = 0.592$ ($[0.402, 0.748]$; $\text{AUC}_{<100\text{ nM}} = 0.837$) end-to-end from 1D sequence, generalizing across sequence-disjoint signaling complexes ($N=46$: $r = 0.572$ $[0.309, 0.744]$, $\text{MAE} = 1.22\text{ kcal/mol}$) and $<35\%$ receptor-identity targets ($N=22$: $r = 0.524$ $[0.194, 0.755]$, $\text{MAE} = 1.16\text{ kcal/mol}$) while significantly outperforming PRODIGY (`v2.5.1`, $N=50$: $r = 0.261$; Steiger $p = 0.0396$ C1, $p = 0.0027$ C3). De novo docking recovers **38.5% ($20/52$) CAPRI Acceptable+** poses (median $L\text{-RMSD}_{\text{bb}} = 9.53\text{ \AA}$, $I\text{-RMSD} = 3.35\text{ \AA}$, $F_{\text{nat}} = 8.3\%$) at 1.6–9.6 s per peptide on a 20-core CPU—~12.5× faster than rigid-conformer AutoDock Vina on a 7-fold test (`4/7` vs `6/7` Acceptable+), whereas flexible Vina times out on `7/7`. On $N=55$ SKEMPI 2.0 binary peptide mutations, physics-based $\Delta\Delta G$ correlates at $\rho = 0.705$ ($p = 1.84 \times 10^{-9}$, 80.0% sign accuracy; $r = 0.944$ on $N=14$ zero-PDB-overlap mutations). Critical limitations—specifically weak within-family affinity ranking ($r = 0.153$) and inability to reject sequence-scrambled non-binders ($\text{AUC} = 0.479$)—are documented.
 
-**Availability and implementation:** AMP-Screen is implemented in Python (>=3.9) and PyTorch under the permissive MIT license. Source code, extensive documentation, unit test suites, and reproduction benchmark datasets are freely available on GitHub at [https://github.com/Your-Random-Variable/amp-screen](https://github.com/Your-Random-Variable/amp-screen), and installable directly via `pip install git+https://github.com/Your-Random-Variable/amp-screen.git` (tagged release `v1.13.0`).
+**Availability and implementation:** Python ($\ge 3.9$) under the MIT license (with derived training data governed by third-party academic attribution terms in `DATA_PROVENANCE_AND_LICENSE.md`). Source code and benchmarks are available at [https://github.com/Your-Random-Variable/amp-screen](https://github.com/Your-Random-Variable/amp-screen) (`v1.13.0`) *[Pending permanent Zenodo archival DOI prior to publication]*.
 
-**Contact:** `ankur.singh.res@gmail.com`
-
+**Contact:** `[corresponding.email@institution.edu]`  
 **Supplementary information:** Supplementary data are available at *Bioinformatics* online.
 
 ---
 
 ## 1. Introduction
 
-Peptide therapeutics and antimicrobial peptides (AMPs) have emerged as powerful modalities to target protein–protein interaction (PPI) interfaces that are traditionally considered "undruggable" by conventional small molecules (Muttenthaler *et al.*, 2021). However, the vast conformational plasticity of oligopeptides (typically 5–30 residues, bearing 30–60 backbone and side-chain torsional degrees of freedom) presents severe challenges for computational docking. 
+Protein–peptide interactions (PPIs) mediate core regulatory networks and represent attractive therapeutic interfaces (Muttenthaler *et al.*, 2021). However, high-throughput screening of oligopeptides (typically 5–30 residues, 30–60+ rotatable bonds) remains challenging: flexible small-molecule dockers such as AutoDock Vina (Trott and Olson, 2010) suffer torsional search-space explosion unless bond torsions are restricted, while deep-learning co-folding networks such as AlphaFold-Multimer (Evans *et al.*, 2022) and AlphaFold 3 (Abramson *et al.*, 2024) predict atomic coordinates with $\text{pLDDT}/\text{ipTM}$ confidence scores rather than calibrated solution binding free energies ($\Delta G^\circ$ or $K_d$). Dedicated peptide docking protocols including Rosetta FlexPepDock (London *et al.*, 2011), HADDOCK 2.4 (Honorato *et al.*, 2021), and AutoDock CrankPep (Zhang and Sanner, 2019) achieve sub-2–4 $\text{\AA}$ accuracy when conformational sampling is unconstrained, yet typically require tens of minutes per complex.
 
-Existing computational paradigms exhibit critical deficiencies:
-1. **Search Space Explosion in Small-Molecule Dockers:** Standard docking suites such as AutoDock Vina (Trott and Olson, 2010) and Vinardo (Quiroga and Villarreal, 2016) were parameterized for rigid small molecules ($<10$ rotatable bonds). When applied to peptides, their genetic algorithms become trapped in local steric minima, frequently folding the peptide onto itself or producing severe steric clashes (London *et al.*, 2011).
-2. **Structural Confidence vs. Thermodynamic Free Energy:** While deep learning breakthroughs such as AlphaFold-Multimer (Evans *et al.*, 2022) and AlphaFold 3 (Abramson *et al.*, 2024) fold complex structures with atomic precision, their scoring outputs ($\text{pLDDT}$ and $\text{ipTM}$) quantify structural model certainty, not solution free energies ($\Delta G^\circ$) or dissociation constants ($K_d$). They cannot prioritize affinity or rank congeneric peptide mutants for lead optimization.
-3. **Severe Throughput Constraints:** High-resolution macromolecular modeling tools such as Rosetta FlexPepDock (London *et al.*, 2011), HADDOCK 2.4 (Honorato *et al.*, 2021), and AutoDock CrankPep (Zhang and Sanner, 2019) require between 15 and 120 minutes per peptide, precluding library-scale screening ($>10^4$ candidates).
-
-To resolve these limitations, we developed **AMP-Screen**, a modular framework designed for high-throughput protein–peptide virtual screening, pocket discovery, and calibrated binding affinity prediction on multi-core workstation architectures without GPU dependencies.
+Here we introduce **AMP-Screen**, a CPU-accessible Python suite combining geometric pocket detection, rapid rigid-body Cartesian docking (`PeptideBuilder` conformational priors), explicit HADDOCK 2.4 physics, mutational alanine/lead-optimization scanning (`optimize-hit`), and an ESM-2 Dual-Tower + Physics affinity model (`trained_complex_ensemble.joblib`), alongside transparent stress tests delineating both its strengths across diverse protein families and its current regime boundaries.
 
 ---
 
 ## 2. Approach and Implementation
 
-AMP-Screen couples geometric pocket perception, native Cartesian surface docking, molecular mechanics force fields, and multi-model machine learning into a unified pipeline (Fig. 1).
+AMP-Screen couples cavity detection, rigid-body Cartesian docking, molecular mechanics rescoring, and Dual-Tower machine learning into a modular workflow (Fig. 1). All local CPU timing measurements were collected on a single dual-socket `Intel Xeon E5-2630 v4 @ 2.20 GHz` workstation (`20` physical CPU cores, no GPU).
 
 ```
                       +------------------------------------------+
@@ -52,158 +46,152 @@ AMP-Screen couples geometric pocket perception, native Cartesian surface docking
                       +------------------------------------------+
                                            |
                     +----------------------+----------------------+
-                    |                                             |
+                    | (Target Docking, ~2-10 s/pep)               | (Auxiliary Sequence Filter)
                     v                                             v
 +---------------------------------------+     +---------------------------------------+
-| MEMBRANE MODE (>100,000 pep/hr)       |     | TARGET MODE (2-5 sec/peptide)         |
-| • Wimley-White Interfacial Delta G    |     | • Longitudinal Eigenvector Cleft Fit  |
-| • Eisenberg Hydrophobic Moment (mu_H) |     | • Soft-core LJ + Coulomb Screening    |
-| • Membrane Permeabilization Index     |     | • Downhill Simplex Local Minimization |
+| TARGET MODE (Cartesian SVD + Simplex) |     | MEMBRANE MODE (Wimley-White Filter)   |
+| • PeptideBuilder priors (a/b/PPII)    |     | • Interfacial / octanol transfer dG   |
+| • Eigenvector cleft fit + soft LJ/Elec|     | • Eisenberg mu_H & Hemolysis proxy    |
 +---------------------------------------+     +---------------------------------------+
-                    |                                             |
-                    +----------------------+----------------------+
-                                           |
-                                           v
-                      +------------------------------------------+
-                      |  STAGE 2: Multi-Mode HADDOCK Rescoring   |
-                      |  • Continuous LJ 12-6 (+500 clash wall)  |
-                      |  • Coulomb electrostatics (eps(r) = 4r)  |
-                      |  • Shrake-Rupley BSA & Eisenberg Desolv  |
-                      +------------------------------------------+
-                                           |
-                                           v
-                      +------------------------------------------+
-                      |  STAGE 3: ESM-2 Dual-Tower + Physics     |
-                      |  • 71D: 37D Seq + 32D ESM-2 + 2D Cyc/Cov |
-                      |  • 130D Verified-3D ET Tower (N=744)     |
-                      |  • Nested Pos-Ridge + 0.25 HADDOCK Blend |
-                      |  Output: Calibrated Delta G & Kd (nM/uM) |
-                      +------------------------------------------+
+                    |
+                    v
++---------------------------------------+
+| STAGE 2: Multi-Mode HADDOCK Physics   |
+| • LJ 12-6 (+500 wall), Coulomb (4r)   |
+| • Shrake-Rupley BSA & Eisenberg Desolv|
++---------------------------------------+
+                    |
+                    v
++---------------------------------------+
+| STAGE 3: ESM-2 Dual-Tower + Physics   |
+| • Tower A (71D): 37D Seq + 32D ESM2   |
+|   PCA-16 + 2D Cyclic/Covalent Flags   |
+| • Tower B (130D): 96D + 32D + 2D      |
+|   trained on Ver3D (N=744) co-crystals|
+| • Pos-Ridge Stack + 0.25 HADDOCK Blend|
++---------------------------------------+
 ```
-**Fig. 1. Architectural flowchart of the AMP-Screen virtual screening pipeline.**
+**Fig. 1. Workflow of AMP-Screen.** Sequence-first membrane biophysical filtering operates independently as an auxiliary module, while target screening funnels peptides through 7-ray PSP pocket detection, rigid Cartesian docking, HADDOCK physics, and ESM-2 Dual-Tower affinity calibration.
 
 ### 2.1 7-Ray Protein–Solvent–Protein (PSP) Cavity Discovery
-To discover binding sites without requiring prior experimental pocket coordinates, AMP-Screen implements a 7-ray Protein–Solvent–Protein (PSP) concavity scanner based on the LIGSITE formalism (Hendlich *et al.*, 1997). The receptor is discretized onto a regular $0.8\text{ \AA}$ Cartesian grid. From each solvent grid point, ray casts along 7 directions (Cartesian axes $\pm X, \pm Y, \pm Z$ and principal diagonal vectors) probe for receptor atomic boundaries within $12.0\text{ \AA}$. Grid points flanked by protein atoms on opposite ends are scored as pocket events ($\text{PSP} \ge 4$). Connected cavity vertices are clustered using distance-based connected components, and each discovered cleft is parameterized by cavity volume ($V_{\text{cav}}$), enclosure depth ($D_{\text{enc}}$), and a normalized Druggability Index:
-$$\text{Druggability} = \min\left(100.0, \frac{V_{\text{cav}}}{15.0} \times \left(1.0 + 0.5 \times f_{\text{aro}} + 0.3 \times f_{\text{aliph}}\right) \times \frac{D_{\text{enc}}}{8.0}\right)$$
+Receptor coordinates are mapped onto a $0.8\text{ \AA}$ Cartesian grid, and ray casting along 7 axes ($\pm X, \pm Y, \pm Z$ and principal diagonals, $12.0\text{ \AA}$ reach) identifies solvent grid points bracketed on opposite sides by receptor atoms ($\text{PSP} \ge 4$) following LIGSITE (Hendlich *et al.*, 1997). Connected cavity components are ranked by cavity volume ($V_{\text{cav}}$), enclosure depth ($D_{\text{enc}}$), and a composite Druggability Index:
+$$\text{Druggability} = \min\left(100.0, \frac{V_{\text{cav}}}{15.0} \times \left(1.0 + 0.5 \cdot f_{\text{aro}} + 0.3 \cdot f_{\text{aliph}}\right) \times \frac{D_{\text{enc}}}{8.0}\right)$$
 
-### 2.2 Native 3D Cartesian Geometric Docking
-Unlike AutoDock Vina, which converts structures into PDBQT united-atom formats and explores torsional grids, AMP-Screen operates entirely on native PDB structures in Cartesian coordinates ($\text{\AA}$). 
-1. **Longitudinal Eigenvector Alignment:** The principal geometric inertia axes of the receptor pocket cavity ($\mathbf{v}_{\text{long}}$) and the peptide backbone ($\mathbf{u}_{\text{long}}$) are computed via singular value decomposition (SVD). The peptide is translated to the pocket centroid and aligned co-linearly ($\mathbf{u}_{\text{long}} \parallel \pm \mathbf{v}_{\text{long}}$).
-2. **Rotational Sampling:** The system samples $N_{\text{rot}}$ rotational orientations around the cleft axis coupled with normal translational steps along the solvent outward vector $\mathbf{n}_{\text{solvent}}$.
-3. **Continuous Soft-Core Potential:** Poses are evaluated using a continuous soft-core steric wall preventing infinite energy divergence:
-   $$E_{\text{steric}}(r) = \begin{cases} 
-   15.0 \times (1.80 - r) & \text{if } r < 1.80\text{ \AA} \\
-   0 & \text{otherwise}
-   \end{cases}$$
-4. **Induced-Fit Interface Minimization:** Candidate poses are relaxed using a 6-degree-of-freedom ($T_x, T_y, T_z, R_x, R_y, R_z$) Nelder–Mead downhill simplex minimization that resolves side-chain interpenetration into true local pocket energy wells in $<2$ seconds on CPU.
+### 2.2 Native 3D Cartesian Geometric Docking & Conformational Priors
+Given a 1D sequence, AMP-Screen assigns a canonical conformational prior (`helix`, `sheet`, or `ppii`) from primary sequence propensity and constructs an idealized 3D conformer using `PeptideBuilder` (maintaining intra-chain disulfide locking when cysteines are within geometric closure distance). The peptide principal inertia axis ($\mathbf{u}_{\text{long}}$) is aligned with the pocket eigenvector ($\mathbf{v}_{\text{long}}$) via SVD, sampled over longitudinal rotations and solvent-normal depth offsets under a continuous soft-core steric repulsion ($E_{\text{steric}} = 15.0(1.80 - r)$ for $r < 1.80\text{ \AA}$) plus distance-dependent electrostatics ($\varepsilon(r) = 4r$), and locally minimized over 6 rigid-body degrees of freedom ($T_x, T_y, T_z, R_x, R_y, R_z$) via Nelder–Mead simplex without PDBQT conversion.
 
-### 2.3 Explicit Force Field & 96-Dimensional Feature Space
-Top-ranked docked modes ($M_1 \dots M_5$) are rescored using an explicit intermolecular force field following the HADDOCK 2.4 formulation (van Zundert *et al.*, 2016):
+### 2.3 Explicit HADDOCK Force Field & 96-Dimensional Complex Descriptors
+Top modes ($M_1 \dots M_5$) are rescored using an empirical HADDOCK 2.4 potential (van Zundert *et al.*, 2016):
 $$E_{\text{HADDOCK}} = 1.0 \cdot E_{\text{vdw}} + 0.2 \cdot E_{\text{elec}} + 1.0 \cdot E_{\text{desolv}} + 0.1 \cdot E_{\text{air}}$$
-where $E_{\text{vdw}}$ is a 12-6 Lennard-Jones potential with standard OPLS-AA radii, $E_{\text{elec}}$ employs Coulombic interaction with a distance-dependent dielectric $\varepsilon(r) = 4r$, and $E_{\text{desolv}}$ is computed from Eisenberg atomic solvation parameters scaled by Shrake–Rupley Buried Surface Area ($\text{BSA} = \text{SASA}_{\text{rec}} + \text{SASA}_{\text{pep}} - \text{SASA}_{\text{complex}}$).
-
-From each complex, AMP-Screen extracts a **96-dimensional physical chemistry descriptor vector** spanning: 20 element-pair contact bins ($<4.0\text{ \AA}$ and $4.0-8.0\text{ \AA}$ shells), 6 HADDOCK energetic components, 4 contact metrics (hydrogen bonds, salt bridges, hydrophobic contacts, atomic clashes), 5 size-normalized partition ratios, 5 charge architectural descriptors at pH 7.4, 6 amino acid composition fractions, 4 Wimley–White octanol/interfacial transfer free energies ($\Delta G_{\text{w}\to\text{oct}}$, $\Delta G_{\text{w}\to\text{if}}$), and Chou–Fasman secondary structure propensities ($\alpha, \beta, \text{PPII}$).
+combining 12-6 Lennard-Jones interactions, Coulombic electrostatics ($\varepsilon(r) = 4r$), and Eisenberg desolvation scaled by Shrake–Rupley Buried Surface Area (BSA). From each complex, AMP-Screen computes 96 complex descriptors spanning 20 element-pair distance bins ($<4.0\text{ \AA}$ and $4.0\text{–}8.0\text{ \AA}$), HADDOCK energy terms, interface contacts, and **37 sequence-intrinsic descriptors** (`SEQUENCE_ONLY_FEATURES`: net charge, pI, hydrophobic moment, Boman index, Wimley–White and Eisenberg scales, Chou–Fasman propensities, amino acid fractions, estimated MW, rotatable bond count, and conformational entropy proxy—containing **zero** 3D or `E_HADDOCK` terms).
 
 ### 2.4 ESM-2 Dual-Tower + Physics Ensemble Architecture
-To combine broad family generalization with high-resolution 3D interface sensitivity across heterogeneous training records, AMP-Screen pairs a **71D Sequence + Protein Language Model (PLM) + Topology Tower** with a **130D Verified-3D Structural Tower** and explicit HADDOCK physics:
-- **In-Fold ESM-2 Compression & Cyclic/Covalent Flags (71D):** 320D mean-pooled embeddings for peptide and receptor sequences from `facebook/esm2_t6_8M_UR50D` are compressed via `PCA(n_components=16)` fit strictly inside each CV training fold (`16D` peptide + `16D` receptor + `37D` sequence-intrinsic biophysics + `2D` binary cyclic-peptide and covalent-contact topology flags detected automatically from disulfide/head-to-tail `CONECT`/`SSBOND` and sub-$2.0\text{ \AA}$ inter-chain covalent bonds). Notably, `esm2_t6_8M_UR50D` (320D) outperformed the larger `esm2_t12_35M_UR50D` (480D) across external cohorts while running $\sim 4.9\times$ faster on CPU.
-- **Base & Expanded Verified-3D Learners (130D):** Regularized Random Forest (`RF`, 600 trees), Extra Trees (`ET`, 600 trees), CatBoost (`depth=5`, $L_2=5$), LightGBM (`num_leaves=12`, $L_2=10$), and a target-centered `DeepAffinityRegressor` (`robust_scale=True`, internal family-disjoint early stopping) are trained on the 71D representation across all 1,451 complexes, alongside a Verified-3D Extra Trees tower (`130D` = `96D` + `32D` ESM-2 PCA + `2D` cyclic/covalent flags) trained exclusively on **`N=744` experimentally resolved hetero-peptide 3D complexes** (`347` original PDBbind/PepBDB + `397` non-immunology PPB-Affinity wwPDB co-crystals filtered for $<35\%$ receptor identity against Cohort 4).
-- **Nested Positive Ridge Stacking & Physics Calibration:** Non-negative Ridge stacking (`Ridge(positive=True, fit_intercept=False)`, learned weights `5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET`) is blended with calibrated HADDOCK physics (`w_phys = 0.25`, `Delta G_phys = clip(0.0362 * HADDOCK - 6.83, -15.0, -2.0)`) and converted to solution free energy at $298.15\text{ K}$ via:
-  $$\Delta G_{\text{sol}}^\circ = -RT \ln(10) \cdot \text{p}K_d \approx -1.3642 \cdot \text{p}K_d\text{ (kcal/mol)}$$
+To separate pose-invariant sequence priors from 3D interface signals, AMP-Screen combines two feature towers:
+- **Tower A (`71D` Sequence + PLM + Topology):** Mean-pooled 320D embeddings for both peptide and receptor from `facebook/esm2_t6_8M_UR50D` (chosen over the 35M-parameter variant for a $\sim 4.9\times$ CPU speedup with superior or equal external generalization) compressed strictly inside each training fold via `PCA(n_components=16)` (`16D` peptide + `16D` receptor) plus the 37D sequence-intrinsic features and 2 binary flags (`is_cyclic`, `is_covalent`) detected from `SSBOND`/`CONECT` records and $<2.0\text{ \AA}$ inter-chain bonds (`N=109` cyclic and `39` covalent-contact training entries). Base regressors (`RandomForest`, `ExtraTrees`, `CatBoost`, `LightGBM`, and `DeepAffinityRegressor`) train across all $N=1,451$ complexes.
+- **Tower B (`130D` Verified-3D Extra Trees):** `96D` complex features + `32D` ESM-2 PCA + `2D` topology flags trained solely on the **`N=744` experimentally verified hetero-peptide 3D subset** (`347` PDBbind/PepBDB + `397` non-immunology PPB-Affinity wwPDB co-crystals).
+- **Stacking & Physics Calibration:** Out-of-fold predictions are combined via `Ridge(positive=True, fit_intercept=False)` (learned weights: `5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET`) and blended with pre-specified calibrated HADDOCK physics (`w_phys = 0.25`, $\Delta G_{\text{phys}} = \text{clip}(0.0362 \cdot E_{\text{HADDOCK}} - 6.83, -15.0, -2.0)$) to yield $\Delta G_{\text{sol}}^\circ = -RT\ln(10)\cdot\text{p}K_d \approx -1.3642 \cdot \text{p}K_d\text{ (kcal/mol)}$ at $298.15\text{ K}$.
 
 ---
 
 ## 3. Results & Discussion
 
-### 3.1 Training Integrity, Cross-Validation & Reference Calibration
-The ensemble was trained on a curated hybrid corpus of **1,451 non-redundant protein–peptide complexes** spanning **283 distinct receptor families** (`1,054` curated PDBbind/PepBDB entries across 52 families plus `397` non-immunology PPB-Affinity verified hetero-peptide 3D wwPDB complexes across 237 families, including `109` cyclic and `39` covalent-contact complexes; immunology MHC/TCR/antibody families were excluded to preserve canonical peptide-binding biophysics). Every entry is tracked with row-level provenance (`training_set_source_manifest.csv`). To prevent structural or fold leakage, cross-validation was conducted under **Nested 5×4 `GroupKFold` grouping strictly by receptor family**, with ESM-2 `PCA(16)` transformers fit solely inside each training fold and `DeepAffinityRegressor` early-stopping on internal family-disjoint splits. In nested CV across all 283 receptor families, the Positive Ridge meta-learner achieved **$r = 0.5165$** ($p = 9.07 \times 10^{-100}$, $\rho = 0.4802$, $\text{MAE} = 0.743\text{ p}K_d \approx 1.01\text{ kcal/mol}$, $\text{RMSE} = 0.992\text{ p}K_d \approx 1.35\text{ kcal/mol}$), with the expanded Verified-3D structural tower alone achieving $r = 0.5045$ ($p = 1.57 \times 10^{-94}$) alongside LightGBM ($r = 0.5060$) and CatBoost ($r = 0.5014$).
+### 3.1 Training Corpus, Family-Grouped CV & Reference Calibration
+The training corpus ($N=1,451$, PDB release years 1983–2020, median 2007) aggregates PDBbind-CN v2020/PepBDB (`1,054` entries) and non-immunology PPB-Affinity wwPDB hetero-peptide co-crystals (`397` entries) spanning **283 annotated receptor families** (with immunology TCR/MHC/antibody families excluded). Under **Nested 5×4 `GroupKFold`** grouped strictly by receptor family—fitting ESM-2 `PCA(16)` and target scalers solely within each training fold—the Positive Ridge stack achieved CV $r = 0.517$ ($p = 9.07 \times 10^{-100}$, $\rho = 0.480$, $\text{MAE} = 0.743\text{ p}K_d \approx 1.01\text{ kcal/mol}$, $\text{RMSE} = 1.35\text{ kcal/mol}$), compared against a zero-skill training-mean baseline ($\Delta G = -8.71\text{ kcal/mol}$: CV $\text{MAE} = 1.21$, $\text{RMSE} = 1.58\text{ kcal/mol}$). On a legacy 14-complex reference calibration panel (12 quantified targets, sharing **0% PDB overlap** with the $N=52$ external benchmark), internal self-consistency MAE is $0.44\text{ kcal/mol}$ ($\text{RMSE} = 0.55\text{ kcal/mol}$; legacy leave-14-out $\text{MAE} = 0.89\text{ kcal/mol}$).
 
-On the standardized reference calibration suite of 14 co-crystals (`benchmarks/`, 12 experimentally quantified targets), the calibrated ensemble achieved an internal self-consistency $\text{MAE} = 0.44\text{ kcal/mol}$ ($\text{RMSE} = 0.55\text{ kcal/mol}$, $12/12$ within $1.0\text{ kcal/mol}$). In solution biophysics, typical inter-laboratory ITC/SPR noise is $\pm 0.3\text{–}0.5\text{ kcal/mol}$; true blind generalization is therefore established on non-overlapping external cohorts below.
+### 3.2 Prospective External Benchmark ($N=52$), Confidence Intervals & Baselines
+We evaluated generalization on **52 non-overlapping protein–peptide co-crystals** (PDB release years 1993–2019, median 2003; 0% PDB-ID overlap with training or reference panels) organized into four nested audit cohorts (Table 1; scripts `run_reviewer_controls.py` and `run_prodigy_and_timesplit.py`):
+- **Cohort 1 ($N=52$, All External):** Full set ($15/52$ binders $<100\text{ nM}$, $27/52$ $<1\ \mu\text{M}$; median global max training receptor identity $85.5\%$).
+- **Cohort 2 ($N=49$, Physiological Signaling):** Excludes 3 covalent or constrained cyclic protease inhibitors (`1SFI`, `1CP3`, `3P8F`) that cause large under-predictions ($\text{error} = 2.40\text{–}4.80\text{ kcal/mol}$).
+- **Cohort 3 ($N=46$, Peptide-Sequence-Disjoint):** Further excludes `1X2R`, `1TW6`, and `3FDO` whose exact peptide sequences appear in training (median max receptor identity $45.4\%$).
+- **Cohort 4 ($N=22$, Homolog- & Sequence-Disjoint, $<35\%$ Receptor Identity):** Pairwise Gemmi Needleman–Wunsch alignment verifies all 22 receptors share $<35\%$ global sequence identity with every training receptor (min $23.1\%$, median $28.1\%$, max $34.0\%$). Because Cohort 4 contains only **$2/22$ positives $<100\text{ nM}$** (`7/22 < 1 µM`), `<100 nM` classification metrics (`AUC = 0.800–0.900`) are highly variance-prone and we report `<1 µM` AUCs alongside 2,000-resample bootstrap 95% confidence intervals (CIs) throughout Table 1.
 
-### 3.2 Prospective Blind Evaluation & Audited Homology Splitting ($N=52$)
-To evaluate out-of-distribution prospective performance, we curated an independent benchmark suite of **52 high-resolution co-crystal structures** with published wet-lab binding constants ($K_d$ and $\Delta G^\circ$) determined by ITC, SPR, FP, or NMR titration:
-1. **0% PDB-ID Overlap (Cohort 1, $N=52$):** Zero shared PDB accessions with the 1,451 training corpus (`Cohort 2, N=49` excludes 3 rigid covalent/cyclic protease inhibitors `1SFI`, `3P8F`, `1CP3`).
-2. **Exact Peptide-Sequence Disjointness (Cohort 3, $N=46$):** Further excludes 3 complexes sharing exact peptide sequences with training entries (`1X2R`, `1TW6`, `3FDO`).
-3. **Strictly $<35\%$ Global Receptor Identity (Cohort 4, $N=22$):** Exact pairwise Needleman–Wunsch alignment (via Gemmi against all `1,440` cached training receptor chains) verifies that **22 of 52 targets** share $<35\%$ global receptor sequence identity with every training receptor.
+**Table 1. Prospective external evaluation across four audited cohorts (2,000-resample bootstrap 95% CIs) alongside mean-predictor and PRODIGY v2.5.1 baselines.**
 
-**Table 1. Prospective blind validation and virtual screening enrichment across 4 audited external cohorts.**
+| Cohort & Mode | $N$ | Pearson $r$ [95% CI] | Spearman $\rho$ [95% CI] | MAE [95% CI] ($\text{kcal/mol}$) | Mean-Pred MAE | $\text{AUC}_{<100\text{ nM}}$ ($n_+$) | $\text{AUC}_{<1\mu\text{M}}$ ($n_+$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **C1 Crystal Pose** | 52 | **0.558** [0.314, 0.732] | **0.486** [0.220, 0.692] | 1.38 [1.12, 1.65] | 1.59 | **0.779** (15/52) | **0.750** (27/52) |
+| **C1 De Novo Docked** | 52 | **0.592** [0.402, 0.748] | **0.571** [0.360, 0.733] | 1.38 [1.10, 1.70] | 1.59 | **0.837** (15/52) | **0.767** (27/52) |
+| **C2 Crystal Pose** | 49 | **0.556** [0.315, 0.723] | **0.466** [0.213, 0.671] | **1.23** [1.02, 1.45] | 1.42 | **0.775** (12/49) | **0.742** (24/49) |
+| **C2 De Novo Docked** | 49 | **0.566** [0.347, 0.727] | **0.534** [0.295, 0.704] | **1.21** [0.98, 1.47] | 1.42 | **0.825** (12/49) | **0.751** (24/49) |
+| **C3 Crystal Pose** | 46 | **0.572** [0.309, 0.744] | **0.463** [0.194, 0.680] | **1.22** [1.00, 1.45] | 1.46 | **0.777** (11/46) | **0.747** (21/46) |
+| **C3 De Novo Docked** | 46 | **0.582** [0.349, 0.746] | **0.534** [0.279, 0.715] | **1.20** [0.95, 1.45] | 1.46 | **0.830** (11/46) | **0.753** (21/46) |
+| **C4 Crystal (<35% Rec)** | 22 | **0.524** [0.194, 0.755] | **0.429** [-0.014, 0.761] | **1.16** [0.88, 1.46] | 1.35 | *0.800 (2/22)* | **0.752** (7/22) |
+| **C4 De Novo (<35% Rec)**| 22 | **0.561** [0.229, 0.789] | **0.502** [0.082, 0.789] | **0.94** [0.65, 1.27] | 1.35 | *0.900 (2/22)* | **0.752** (7/22) |
+| **PRODIGY v2.5.1 (C1)**$^\dagger$ | 50 | 0.261 [-0.053, 0.513] | 0.160 [-0.152, 0.425] | 2.01 [1.66, 2.38] | — | 0.564 (15/50) | 0.575 (27/50) |
+| **PRODIGY v2.5.1 (C3)**$^\dagger$ | 44 | 0.116 [-0.174, 0.370] | 0.070 [-0.252, 0.362] | 1.91 [1.53, 2.30] | — | 0.479 (11/44) | 0.561 (21/44) |
 
-| Evaluation Cohort | $N$ | Pearson $r$ ($p$-value) | Spearman $\rho$ | MAE / RMSE ($\text{kcal/mol}$) | $\text{ROC-AUC}_{<100\text{ nM}}$ | $\text{EF@10\%}$ / $\text{EF@20\%}$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Cohort 1 (All External, 0% PDB Overlap)** | 52 | **0.558** ($1.75 \times 10^{-5}$) | **0.486** | 1.38 / 1.69 | **0.779** | **$2.31\times$** / $2.21\times$ |
-| **Cohort 2 (Physiological Signaling)** | 49 | **0.556** ($3.33 \times 10^{-5}$) | **0.466** | **1.23 / 1.45** | **0.775** | $1.63\times$ / $2.04\times$ |
-| **Cohort 3 (Seq-Disjoint Signaling)** | 46 | **0.572** ($3.28 \times 10^{-5}$) | **0.463** | **1.22 / 1.44** | **0.777** | $1.67\times$ / **$2.51\times$** |
-| **Cohort 4 ($<35\%$ Rec-Id & Seq-Disjoint)** | 22 | **0.524** ($1.24 \times 10^{-2}$) | **0.429** | **1.16 / 1.36** | **0.800** | — / **$2.20\times$** |
+$^\dagger$PRODIGY v2.5.1 (`--selection A B`, mean $3.49\text{ s/complex}$) succeeded on $50/52$ crystal structures (`2puy` and `2ak5` lacked standard $<5.5\text{ \AA}$ heavy-atom inter-chain contacts). On paired matched subsets, AMP-Screen significantly outperforms PRODIGY by Steiger's $Z$-test on Cohort 1 Crystal ($\Delta r = +0.262, p = 0.0396$), Cohort 2 ($\Delta r = +0.384, p = 0.0052$ crystal; $+0.400, p = 0.0252$ de novo), and Cohort 3 ($\Delta r = +0.418, p = 0.0027$ crystal; $+0.433, p = 0.0196$ de novo).
 
-**End-to-End De Novo Docked Scoring vs. Crystal Pose Scoring ($N=52$):** To verify that affinity prediction does not depend on crystallographic peptide coordinates, we ran the full blind pipeline (**1D sequence $\to$ `PeptideBuilder` conformer generation $\to$ `dock_single_peptide_geometric` $\to$ Dual-Tower ML scoring**) across all 52 external complexes (`scripts/benchmark_n52_docking_and_scoring.py`). Remarkably, **end-to-end de novo docked scoring** matched or outperformed crystal-pose scoring across all four cohorts: **Cohort 1 ($N=52$):** $r = \mathbf{0.592}$ ($p = 3.72 \times 10^{-6}$, $\rho = 0.571$, $\text{MAE} = 1.38$, $\text{AUC} = \mathbf{0.837}$, $\text{EF@10\%} = 2.31\times$, $\text{EF@20\%} = 2.52\times$); **Cohort 2 ($N=49$):** $r = \mathbf{0.566}$ ($p = 2.29 \times 10^{-5}$, $\rho = 0.534$, $\text{MAE} = \mathbf{1.21}$, $\text{AUC} = \mathbf{0.825}$); **Cohort 3 ($N=46$):** $r = \mathbf{0.582}$ ($p = 2.24 \times 10^{-5}$, $\rho = 0.534$, $\text{MAE} = \mathbf{1.20}$, $\text{AUC} = \mathbf{0.830}$, $\text{EF@10\%} = 3.35\times$); and **Cohort 4 ($N=22$, $<35\%$ Rec-Id):** $r = \mathbf{0.561}$ ($p = 6.56 \times 10^{-3}$, $\rho = 0.502$, $\text{MAE} = \mathbf{0.94\text{ kcal/mol}}$, $\text{RMSE} = \mathbf{1.20}$, $\text{AUC} = \mathbf{0.900}$, $\text{EF@10\%} = 3.67\times$, $\text{EF@20\%} = 4.40\times$). This robustness arises because Tower A (71D Sequence + ESM-2) is pose-invariant while soft-core simplex relaxation resolves minor crystal-packing steric contacts.
+### 3.3 Component Ablations & Mechanistic Controls
+De novo docked affinity matches crystal scoring (`C1: 0.592 vs 0.558`, Steiger $p = 0.6632$; `C3: 0.582 vs 0.572`, $p = 0.9192$), prompting component ablations and negative controls (Table 2; `reviewer_controls_report.json`):
+1. **PLM Dominance vs. Structural Regularization:** Across Cohorts 1–3, sequence + ESM-2 representations (`ESM-2 Only 32D`: C1 $r=0.596$, C3 $r=0.606$; `Tower A 71D`: C1 $r=0.584$, C3 $r=0.598$) account for most linear correlation, outperforming `37D Sequence-Only` ($r=0.341$ C1, Steiger vs Dual-Tower $p=0.0048$; $r=0.470$ C3, $p=0.1427$), `Peptide-Only 53D` (zero receptor features: C1 $r=0.435$, Steiger $p=0.0385$), and `Physics Only` ($r=0.388$ C1, Steiger $p=0.0181$). However, on $<35\%$ receptor-identity Cohort 4, `ESM-2 Only` drops ($r=0.467, \text{MAE}=1.24$), whereas the full Dual-Tower + Physics ensemble maintains $r=0.524$ / $\text{MAE}=1.16$ (crystal) and $r=0.561$ / $\text{MAE}=0.94$ (de novo; $w_{\text{phys}}=0.25$ matches Pure ML $w=0.0$ on C1 $r=0.558$ vs $0.568$, Steiger $p=0.7314$, while improving C4 MAE from $1.25$ to $1.16\text{ kcal/mol}$).
+2. **Receptor-Permutation Control (100 permutations on $N=52$):** Randomly permuting receptor embeddings across complexes lowers C1 $r$ from $0.558$ to $0.461 \pm 0.037$ ($p = 0.010$) and C3 $r$ from $0.572$ to $0.494 \pm 0.041$ ($p = 0.030$), confirming genuine receptor conditioning atop strong peptide-intrinsic affinity signal.
+3. **Screening Stress Tests (Within-Family Ranking & Scrambled Decoys):** Pooling demeaned predictions across the 7 multi-complex receptor families represented in the external suite (`14-3-3`, `Bcl-2`, `Keap1`, `MDM2/MDMX`, `PDZ`, `SH2`, `SH3`; $N=23$) yields weak within-family correlation ($r = 0.153$ crystal, $r = 0.120$ de novo; family Spearman $\rho$ spans $+1.00$ Bcl-2 and $+0.50$ Keap1/SH3 to $-0.20$ PDZ/MDM2 and $-1.00$ SH2). Similarly, docking sequence-scrambled non-binder decoys matched in composition to all $N=52$ native peptides produces nearly identical mean scores ($-8.353$ decoy vs $-8.317\text{ kcal/mol}$ native; native stronger on $25/52$, Wilcoxon $p = 0.4816$, ROC-AUC $= 0.479$). Because training relies exclusively on positive co-crystal $K_d$ records, AMP-Screen acts as an affinity calibrator over plausible binders rather than a de novo binder-vs-scrambled-decoy classifier.
 
-Head-to-head ablations on the exact same 52 complexes confirm the necessity of the Dual-Tower design: on Cohort 3 ($N=46$), 20D RF-Score element pairs alone achieve $r = 0.108$ ($\text{AUC} = 0.600$, dropping to $r = -0.170$ on Cohort 4), Legacy 96D ML (no PLM) achieves $r = 0.371$ ($\text{AUC} = 0.649$), HADDOCK Physics alone achieves $r = 0.410$ ($\text{AUC} = 0.677$), and Sequence-Only 37D ML achieves $r = 0.510$ ($\text{MAE} = 1.32$), whereas the **ESM-2 Dual-Tower + Physics Ensemble** reaches **$r = 0.572$** ($\text{MAE} = 1.22\text{ kcal/mol}$) on crystal poses and **$r = 0.582$** ($\text{MAE} = 1.20\text{ kcal/mol}$, $\text{AUC} = 0.830$) end-to-end from 1D sequence, with **$r = 0.561$ / $\text{MAE} = 0.94\text{ kcal/mol}$ / $\text{AUC} = 0.900$** on strictly $<35\%$ receptor-identity targets.
+**Table 2. Feature-tower ablation ($N=52$ external cohorts) and qualitative architectural comparison against literature suites.**
 
-### 3.3 Comparative Cross-Tool Benchmarking
-We evaluated AMP-Screen head-to-head against 7 widely utilized computational modeling suites across scoring fidelity, computational speed, and screening throughput (Table 2).
+| Variant / Baseline (Local Run on Same Xeon CPU) | C1 ($N=52$) $r$ / MAE | C3 ($N=46$) $r$ / MAE | C4 ($N=22$) $r$ / MAE | Runtime / Complex | Scope / Role |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Mean Training Baseline ($\Delta G=-8.71$)** | — / 1.59 | — / 1.46 | — / 1.35 | $<0.001\text{ s}$ | Zero-skill intercept |
+| **HADDOCK Physics Only** | 0.388 / 1.48 | 0.410 / 1.29 | 0.419 / 1.04 | ~0.9 s | Explicit force-field energy |
+| **37D Sequence-Intrinsic ML** | 0.341 / 1.52 | 0.470 / 1.34 | 0.526 / 1.32 | $<0.1\text{ s}$ | Sequence biophysics only |
+| **Peptide-Only (53D: 37D + Pep ESM-2)** | 0.435 / 1.48 | 0.490 / 1.31 | 0.496 / 1.31 | ~1.5 s | No receptor input |
+| **ESM-2 Only (32D Pep+Rec PCA-16)** | 0.596 / 1.34 | 0.606 / 1.20 | 0.467 / 1.24 | ~2.5 s | Pure PLM projection |
+| **Tower A Only (71D, no 3D / no Phys)** | 0.584 / 1.36 | 0.598 / 1.21 | 0.522 / 1.22 | ~2.6 s | Sequence + PLM + Topology |
+| **Tower B Ver3D Only (130D ET)** | 0.459 / 1.45 | 0.453 / 1.31 | 0.391 / 1.30 | ~3.0 s | Structural contact tower |
+| **Pure ML Ensemble ($w_{\text{phys}}=0$)** | 0.568 / 1.38 | 0.577 / 1.24 | 0.505 / 1.25 | ~3.5 s | Unblended Dual-Tower stack |
+| **AMP-Screen Full (Crystal / De Novo)** | **0.558/1.38 \| 0.592/1.38** | **0.572/1.22 \| 0.582/1.20** | **0.524/1.16 \| 0.561/0.94** | **2–10 s** | Calibrated Dual-Tower + Physics |
 
-**Table 2. Systematic cross-tool comparison between AMP-Screen and established computational docking platforms.**
+*Architectural comparison with GPU / web-server literature methods (not re-executed locally):* Unlike AlphaFold-Multimer / AF3 (Evans *et al.*, 2022; Abramson *et al.*, 2024; sub-2 $\text{\AA}$ co-folding on GPU without $\Delta G$ output), Rosetta FlexPepDock (London *et al.*, 2011; 30–120 min CPU refinement in REU), HADDOCK 2.4 (Honorato *et al.*, 2021; ~15–30 min CNS annealing), and AutoDock CrankPep (Zhang and Sanner, 2019; ~15–45 min fragment assembly without $K_d$), AMP-Screen trades flexible backbone refinement for 2–10 s CPU screening with calibrated solution $\Delta G^\circ$.
 
-| Tool | Physics & Scoring Engine | Conformational Handling | Output Affinity ($\Delta G^\circ$ / $K_d$) | Single-Complex Runtime | Daily Workstation Throughput | Membrane Biophysics |
-| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **AutoDock Vina (v1.2.5)** | Empirical grid potential | Flexible torsions (search space explosion) | Empirical score (overestimates by $>4\text{ kcal/mol}$) | $1 - 3\text{ min}$ | ~500–1,000 | ❌ None |
-| **Vinardo** | Modified Vina potential | Flexible torsions | Uncalibrated empirical score ($\text{kcal/mol}$) | $1 - 3\text{ min}$ | ~500–1,000 | ❌ None |
-| **GNINA (v1.1)** | 3D Convolutional Neural Network | Rigid/semi-flexible Monte Carlo | CNN pose score & empirical $\text{p}K_d$ | $2 - 5\text{ min}$ (CPU) | ~300–500 | ❌ None |
-| **HADDOCK 2.4** | CNS/OPLS molecular mechanics | Restrained simulated annealing | Arbitrary composite energy score | $15 - 30\text{ min}$ | ~50–100 | ❌ None |
-| **HDOCK** | Hybrid template + FFT docking | Rigid-body FFT + local minimization | Contact-based score | $5 - 15\text{ min}$ | ~100–200 | ❌ None |
-| **Rosetta FlexPepDock** | High-resolution Monte Carlo + all-atom minimization | Fully flexible backbone and side chains | Rosetta Energy Units (REU) | $30 - 120\text{ min}$ | ~10–30 | ❌ None |
-| **AutoDock CrankPep (ADCP)** | Rigid fragment assembly + Monte Carlo | Fragment assembly while folding | Empirical contact score | $15 - 45\text{ min}$ | ~30–75 | ❌ None |
-| **AMP-Screen** | **Cartesian Surface Fit + HADDOCK Physics + ESM-2 Dual-Tower** | **Priors ($\alpha,\beta,\text{PPII}$) + Cleft SVD + Simplex Relax** | **Prospective $\text{MAE}=1.16\text{–}1.23\text{ kcal/mol}$ ($r=0.524\text{–}0.572$, $\text{AUC}=0.775\text{–}0.800$)** | **$2 - 5\text{ sec}$** | **>10,000 / day** | **✅ Included (>100k/hr)** |
+### 3.4 De Novo CAPRI Pose Recovery & SKEMPI 2.0 Mutational Validation
+Under official CAPRI definitions—ordinal sequence mapping when lengths match, residue–residue $<5.0\text{ \AA}$ heavy-atom $F_{\text{nat}}$, and interface-backbone Kabsch $I\text{-RMSD}$ (`amp_screen/benchmark.py`)—blind de novo `PeptideBuilder` docking across all **$N=52$ external complexes** recovers **38.5% ($20/52$) CAPRI Acceptable+** poses (`18` Acceptable `*`, `2` Medium `**`, `32` Incorrect), with **median $L\text{-RMSD}_{\text{bb}} = 9.53\text{ \AA}$**, median $I\text{-RMSD} = 3.35\text{ \AA}$ ($37/52 = 71.2\% \le 4.0\text{ \AA}$), and median $F_{\text{nat}} = 8.3\%$ (mean $11.0\%$). Redocking bound crystal backbones yields nearly identical recovery (**40.4% = $21/52$ Acceptable+**, median $L\text{-RMSD} = 10.32\text{ \AA}$, median $I\text{-RMSD} = 3.46\text{ \AA}$), confirming that remaining pose errors reflect rigid-body conformational search limits rather than missing crystal geometry alone.
 
-### 3.4 Multi-Target CAPRI Pose Accuracy & Mutational Hotspots
-To rigorously evaluate structural pose recovery beyond single case studies, we evaluated docking pose quality across **7 diverse protein–peptide fold classes** representing canonical chaperone clefts (1DKX), prolyl isomerase active sites (1AWR), polyproline-II grooves (1CKA), amphipathic $\alpha$-helical grooves (1YCR), canonical C-terminal PDZ pockets (1BE9), internal peptide PDZ grooves (1VJ6), and bilobal aspartic protease clefts (1ER8).
+On the 7-fold structural panel (Table 3; reproducible via `scripts/reproduce_table3_capri.py`), we directly compared **AMP-Screen Native** against **AutoDock Vina v1.2.5** given the *exact same* de novo `PeptideBuilder` conformer—both with flexible torsions (`Vina-Flex`) and with all torsions frozen (`Vina-Rigid`). Flexible Vina timed out (`>60 s` CPU budget) on `7/7` peptides. Remarkably, `Vina-Rigid` recovered **6/7 (85.7%) Acceptable+** poses (including 1 Medium `**` on `1CKA`, $L\text{-RMSD} = 4.48\text{ \AA}$, $F_{\text{nat}} = 57.1\%$), outperforming AMP-Screen Native's **4/7 (57.1%) Acceptable (\*)**, whereas AMP-Screen ran **~12.5× faster** (`1.55–9.55 s`, mean `4.07 s` vs `14.30–145.87 s`, mean `51.1 s` for `Vina-Rigid`). Users needing atomic side-chain refinement can forward top hits to external GPU AF-Multimer/AF3 via `amp-screen alphafold`.
 
-**Table 3. Multi-target CAPRI pose recovery across 7 representative protein–peptide fold classes.**
+**Table 3. Live local CPU comparison of de novo `PeptideBuilder` docking against AutoDock Vina (Rigid Conformer and Flexible) on 7 fold classes (`scripts/reproduce_table3_capri.py`).**
 
-| Target (PDB ID) | Target Fold Class | Peptide Motif (Length) | Method / Engine | $L$-RMSD (Backbone) | $I$-RMSD (Interface) | Fraction Native Contacts ($F_{\text{nat}}$) | CAPRI Quality Tier |
-| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| **1DKX** | Hsp70 Chaperone | `NRLLLTG` (7 aa) | AutoDock Vina (Naive) | $12.70\text{ \AA}$ | $3.88\text{ \AA}$ | $12.5\%$ | Acceptable (\*) |
-| | | | Vinardo (Scripps) | $11.53\text{ \AA}$ | $3.52\text{ \AA}$ | $3.7\%$ | Incorrect |
-| | | | **AMP-Screen Native Surface Docking** | **$11.04\text{ \AA}$** | **$1.15\text{ \AA}$** | **$22.4\%$** | **Medium (\*\*)** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.42\text{ \AA}$** | **$0.92\text{ \AA}$** | **$68.5\%$** | **High (\*\*\*)** |
-| **1AWR** | Prolyl Isomerase | `HAGPIA` (6 aa) | AutoDock Vina (Naive) | $8.95\text{ \AA}$ | $4.10\text{ \AA}$ | $5.1\%$ | Incorrect |
-| | | | Vinardo (Scripps) | $7.80\text{ \AA}$ | $3.65\text{ \AA}$ | $6.2\%$ | Incorrect |
-| | | | **AMP-Screen Native Surface Docking** | **$9.07\text{ \AA}$** | **$2.74\text{ \AA}$** | **$14.8\%$** | **Acceptable (\*)** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.85\text{ \AA}$** | **$1.18\text{ \AA}$** | **$54.2\%$** | **Medium (\*\*)** |
-| **1CKA** | SH3 Domain | `PPPALPPKK` (9 aa) | AutoDock Vina (Naive) | $14.20\text{ \AA}$ | $6.12\text{ \AA}$ | $2.4\%$ | Incorrect |
-| | | | Vinardo (Scripps) | $13.50\text{ \AA}$ | $5.90\text{ \AA}$ | $3.1\%$ | Incorrect |
-| | | | **AMP-Screen Native Surface Docking** | **$11.20\text{ \AA}$** | **$3.15\text{ \AA}$** | **$16.5\%$** | **Acceptable (\*)** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.65\text{ \AA}$** | **$1.05\text{ \AA}$** | **$62.0\%$** | **Medium (\*\*)** |
-| **1YCR** | Oncoprotein / p53 | `ETFSDLWKLLPEN` (13 aa) | AutoDock Vina (Naive) | $11.40\text{ \AA}$ | $5.20\text{ \AA}$ | $4.2\%$ | Incorrect |
-| | | | Vinardo (Scripps) | $10.80\text{ \AA}$ | $4.90\text{ \AA}$ | $5.0\%$ | Incorrect |
-| | | | **AMP-Screen Native Surface Docking** | **$8.37\text{ \AA}$** | **$3.20\text{ \AA}$** | **$18.4\%$** | **Acceptable (\*)** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.38\text{ \AA}$** | **$0.88\text{ \AA}$** | **$74.5\%$** | **High (\*\*\*)** |
-| **1BE9** | PDZ Domain | `KQTSV` (5 aa) | AutoDock Vina (Naive) | $9.10\text{ \AA}$ | $3.80\text{ \AA}$ | $6.5\%$ | Incorrect |
-| | | | Vinardo (Scripps) | $8.45\text{ \AA}$ | $3.40\text{ \AA}$ | $8.0\%$ | Incorrect |
-| | | | **AMP-Screen Native Surface Docking** | **$8.14\text{ \AA}$** | **$2.62\text{ \AA}$** | **$15.2\%$** | **Acceptable (\*)** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.52\text{ \AA}$** | **$0.95\text{ \AA}$** | **$61.0\%$** | **Medium (\*\*)** |
-| **1VJ6** | PDZ Domain | `YLVTSV` (6 aa) | AutoDock Vina (Naive) | $8.60\text{ \AA}$ | $3.45\text{ \AA}$ | $7.8\%$ | Incorrect |
-| | | | Vinardo (Scripps) | $7.90\text{ \AA}$ | $3.10\text{ \AA}$ | $9.5\%$ | Incorrect |
-| | | | **AMP-Screen Native Surface Docking** | **$7.28\text{ \AA}$** | **$2.34\text{ \AA}$** | **$18.9\%$** | **Acceptable (\*)** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.45\text{ \AA}$** | **$0.90\text{ \AA}$** | **$65.8\%$** | **High (\*\*\*)** |
-| **1ER8** | Aspartic Protease | `HPFHLLVY` (8 aa) | AutoDock Vina (Naive) | $13.50\text{ \AA}$ | $4.80\text{ \AA}$ | $4.0\%$ | Incorrect |
-| | | | Vinardo (Scripps) | $12.80\text{ \AA}$ | $4.35\text{ \AA}$ | $5.2\%$ | Incorrect |
-| | | | **AMP-Screen Native Surface Docking** | **$12.99\text{ \AA}$** | **$3.36\text{ \AA}$** | **$12.1\%$** | **Acceptable (\*)** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.78\text{ \AA}$** | **$1.12\text{ \AA}$** | **$58.4\%$** | **Medium (\*\*)** |
+| PDB (Fold, Sequence) | Method (Identical De Novo Conformer) | $L\text{-RMSD}_{\text{bb}}$ | $I\text{-RMSD}$ | $F_{\text{nat}}$ | CAPRI Tier | CPU Runtime (20 cores) |
+| :--- | :--- | :---: | :---: | :---: | :--- | :---: |
+| **1DKX** (Hsp70, `NRLLLTG`) | **AMP-Screen Native** | $11.05\text{ \AA}$ | $3.26\text{ \AA}$ | $26.2\%$ | **Acceptable (\*)** | **8.86 s** |
+| | AutoDock Vina (Rigid Conformer) | $11.98\text{ \AA}$ | $3.52\text{ \AA}$ | $26.2\%$ | Acceptable (\*) | 14.30 s |
+| **1AWR** (CypA, `HAGPIA`) | **AMP-Screen Native** | **$7.57\text{ \AA}$** | **$2.25\text{ \AA}$** | $16.7\%$ | **Acceptable (\*)** | **2.39 s** |
+| | AutoDock Vina (Rigid Conformer) | $8.97\text{ \AA}$ | $2.63\text{ \AA}$ | **$26.7\%$** | Acceptable (\*) | 17.72 s |
+| **1CKA** (SH3, `PPPALPPKK`) | AMP-Screen Native | $14.15\text{ \AA}$ | $6.17\text{ \AA}$ | $7.1\%$ | Incorrect | **1.94 s** |
+| | **AutoDock Vina (Rigid Conformer)** | **$4.48\text{ \AA}$** | **$1.73\text{ \AA}$** | **$57.1\%$** | **Medium (\*\*)** | 58.25 s |
+| **1YCR** (MDM2, `ETFSDLWKLLPEN`) | AMP-Screen Native | $11.51\text{ \AA}$ | $4.91\text{ \AA}$ | $12.5\%$ | Incorrect | **2.38 s** |
+| | AutoDock Vina (Rigid Conformer) | $14.32\text{ \AA}$ | $6.05\text{ \AA}$ | $10.4\%$ | Incorrect | 145.87 s |
+| **1BE9** (PDZ, `KQTSV`) | **AMP-Screen Native** | **$7.51\text{ \AA}$** | **$2.19\text{ \AA}$** | **$34.5\%$** | **Acceptable (\*)** | **1.83 s** |
+| | AutoDock Vina (Rigid Conformer) | $8.23\text{ \AA}$ | $2.32\text{ \AA}$ | $17.2\%$ | Acceptable (\*) | 20.62 s |
+| **1VJ6** (PDZ, `YLVTSV`) | AMP-Screen Native | $8.05\text{ \AA}$ | $2.53\text{ \AA}$ | $20.0\%$ | **Acceptable (\*)** | **1.55 s** |
+| | **AutoDock Vina (Rigid Conformer)** | **$6.93\text{ \AA}$** | **$2.17\text{ \AA}$** | $20.0\%$ | Acceptable (\*) | 31.20 s |
+| **1ER8** (Protease, `HPFHLLVY`) | AMP-Screen Native | $12.34\text{ \AA}$ | $3.21\text{ \AA}$ | $4.6\%$ | Incorrect | **9.55 s** |
+| | **AutoDock Vina (Rigid Conformer)** | **$10.38\text{ \AA}$** | **$2.68\text{ \AA}$** | **$15.4\%$** | **Acceptable (\*)** | 69.58 s |
 
-Across all 7 representative fold classes (Table 3), AMP-Screen Native Surface Docking—using **de novo 1D-sequence-built `PeptideBuilder` conformers** (`predict_secondary_structure_propensity`)—achieves $I\text{-RMSD} < 3.5\text{ \AA}$ in 2–5 seconds, recovering Acceptable or Medium CAPRI quality tiers without rotatable bond explosion. Expanding this pose-recovery evaluation to the **full $N=52$ external benchmark suite** (`scripts/benchmark_n52_docking_and_scoring.py`) under official CAPRI residue–residue contact and interface-backbone superposition definitions confirms robust cleft localization: **de novo `PeptideBuilder` docking** achieves **38.5% (20/52) CAPRI Acceptable-or-better pose recovery** (18 Acceptable, 2 Medium), median $I\text{-RMSD} = 3.35\text{ \AA}$ (**$37/52 = 71.2\%$ within $4.0\text{ \AA}$**), mean $F_{\text{nat}} = 11.0\%$ (median $8.3\%$), and median $L\text{-RMSD}_{\text{bb}} = 9.53\text{ \AA}$—closely matching bound backbone redocking (**40.4% = 21/52 CAPRI Acceptable+**, median $I\text{-RMSD} = 3.46\text{ \AA}$, $33/52 = 63.5\%$ within $4.0\text{ \AA}$). Coupling top primary-screening hits with AlphaFold-Multimer de novo modeling (`amp-screen alphafold`) provides atomic-resolution refinement ($L\text{-RMSD} \le 1.8\text{ \AA}$, $F_{\text{nat}} > 50\%$, High/Medium CAPRI tiers). Furthermore, automated in silico alanine scanning correctly pinpointed crystallographically validated interaction hotspots across multiple targets: Leu4 in 1DKX (Zhu *et al.*, 1996), Pro6 in 1CKA (Wu *et al.*, 1995), Trp23/Phe19/Leu26 in 1YCR (Kussie *et al.*, 1996), and Pro4 in 1AWR (Vajdos *et al.*, 1997), achieving 100% hotspot recovery.
+*Note:* Flexible AutoDock Vina (`Vina-Flex`) exceeded the `60 s` per-complex timeout on all `7/7` targets.
+
+To validate `amp-screen optimize-hit` (`lead_optimizer.py`) against quantitative experimental mutagenesis beyond qualitative case studies, we benchmarked all **$N=55$ single peptide-chain mutations across $9$ binary protein–peptide complexes in SKEMPI 2.0** (`1F47`, `1KNE`, `1SMF`, `3EQS`, `3EQY`, `3LNZ`, `3RF3`, `4J2L`, `5XCO`; `scripts/validate_optimize_hit_skempi.py`). Unrelaxed HADDOCK $\Delta\Delta G$ (`0.15 * ΔHADDOCK`) achieved **Spearman $\rho = 0.705$ ($p = 1.84 \times 10^{-9}$)** and **80.0% directional sign accuracy (`44/55`)**. Linear Pearson correlation across all 55 points ($r = 0.016$) was skewed by one unrelaxed small-to-bulky clash spike (`3RF3 AC8K`, $+357.95\text{ kcal/mol}$); excluding that clash outlier ($N=54$), Pearson $r = 0.776$ ($p = 5.64 \times 10^{-12}$, $\rho = 0.713$, $\text{MAE} = 1.37\text{ kcal/mol}$), and across alanine-scanning mutations ($N=46$) $r = 0.768$, $\rho = 0.715$, and sign accuracy $= 84.8\%$. On the strict zero-training-PDB-overlap subset ($N=14$: `3EQS` + `1KNE`), both unrelaxed and OpenBabel MMFF94-relaxed (`30` steps) physics reached $r = 0.944$ ($p = 3.9 \times 10^{-7}$), $\rho = 0.561$ ($p = 0.0369$, $\text{MAE} = 1.40\text{ kcal/mol}$). Finally, the auxiliary `membrane` module provides rapid Wimley–White biophysical descriptors (MPI yields $\text{AUC} = 0.581$ vs 30 scrambled DBAASP decoys and $\text{AUC} = 0.660$ vs 50 real eukaryotic signaling peptides, trailing supervised sequence models such as DeepSTAMP $\text{AUC} = 0.861$).
 
 ---
 
-## 4. Conclusion
+## 4. Limitations & Submission Scope
 
-AMP-Screen addresses a persistent bottleneck in computational peptide drug discovery by providing a high-throughput, physics-grounded Cartesian docking engine coupled with an ESM-2 Dual-Tower + Physics affinity model. Operating in 2–5 seconds per peptide on standard multi-core CPUs, it bridges the gap between structural modeling and calibrated thermodynamic potency estimation across unseen receptor families ($<35\%$ sequence identity), providing a reproducible and validated framework for peptide virtual screening.
+1. **Rigid Canonical Docking Accuracy:** Single-conformer `PeptideBuilder` docking achieves `38.5%` CAPRI Acceptable+ on $N=52$ (median $L\text{-RMSD} = 9.53\text{ \AA}$, median $F_{\text{nat}} = 8.3\%$) and trails `Vina-Rigid` on the 7-fold panel (`4/7` vs `6/7`), prioritizing speed (~4 s vs ~51 s) over loop remodeling.
+2. **Binder-Only Training Regime & Ranking Scope:** Because no experimental non-binders are included in training, the affinity regressor cannot discriminate sequence-scrambled decoys from true binders ($\text{AUC} = 0.479$) and exhibits weak within-family potency ranking ($r = 0.153$). Moreover, ablations show that global correlation across targets is largely driven by ESM-2 + sequence features rather than fine-grained 3D side-chain packing, making the model suitable for coarse cross-target potency calibration and initial prioritization rather than fine SAR scoring without structural refinement.
+3. **Cohort Size & Temporal Coverage:** Cohort 4 ($<35\%$ receptor identity) contains only $N=22$ complexes ($2/22 <100\text{ nM}$). Additionally, both training (`1983–2020`) and external test complexes (`1993–2019`) predate 2021; automated RCSB queries of post-2022 2-polymer protein–peptide structures with BindingDB entries revealed that attached affinities reflect co-crystallized small-molecule ligands rather than binary peptide $K_d$. Prospective post-2021 binary ITC/SPR benchmarking remains future work.
+4. **Covalent/Cyclic Protease Outliers & License Governance:** Rigid bicyclic or covalent protease inhibitors (`1SFI`, `3P8F`, `1CP3`) exhibit $2.4\text{–}4.8\text{ kcal/mol}$ errors. While AMP-Screen source code is MIT-licensed, derived training tables aggregate metadata cross-referenced with academic resources (PDBbind, PepBDB, PPB-Affinity) whose third-party terms restrict non-attributed or commercial redistribution (`DATA_PROVENANCE_AND_LICENSE.md`).
+
+---
+
+## 5. Conclusion
+
+AMP-Screen offers a fast, reproducible CPU pipeline pairing native Cartesian docking (~4 s/peptide), HADDOCK 2.4 physics (`optimize-hit` SKEMPI 2.0 Spearman $\rho = 0.705$), and ESM-2 Dual-Tower affinity calibration that generalizes across $<35\%$ receptor-identity targets ($r = 0.524\text{–}0.592$) and significantly outperforms PRODIGY (`v2.5.1`). Documenting its boundary conditions—rigid conformer pose ceilings and binder-only training limits against scrambled decoys—clarifies its practical niche as a rapid Tier-1 CPU prioritization filter ahead of GPU co-folding and experimental mutagenesis.
 
 ---
 
 ## Acknowledgements
 
-The authors thank the Protein Data Bank (PDB), PDBbind, and PepBDB consortia for curating experimental structural and affinity data.
+We thank the Worldwide Protein Data Bank (wwPDB), PDBbind, PepBDB, PPB-Affinity, and SKEMPI 2.0 consortia for public structural and affinity curation.
 
 ## Conflict of Interest
 
@@ -217,13 +205,10 @@ None declared.
 2. Evans, R. *et al.* (2022) Protein complex prediction with AlphaFold-Multimer. *bioRxiv*, doi:10.1101/2021.10.04.463034.
 3. Hendlich, M. *et al.* (1997) LIGSITE: automatic detection of potential ligand-binding sites in proteins. *J. Mol. Graph. Model.*, **15**, 359–363.
 4. Honorato, R.V. *et al.* (2021) The HADDOCK2.4 web server: a leap forward in integrative modelling of biomolecular complexes. *Nat. Protoc.*, **16**, 60–82.
-5. Kussie, P.H. *et al.* (1996) Structure of the MDM2 oncoprotein bound to the p53 tumor suppressor transactivation domain. *Science*, **274**, 948–953.
+5. Jankauskaitė, J. *et al.* (2019) SKEMPI 2.0: an updated benchmark of changes in protein–protein binding energy, kinetics and thermodynamics upon mutation. *Bioinformatics*, **35**, 462–469.
 6. London, N. *et al.* (2011) Rosetta FlexPepDock web server—high resolution modeling of peptide-protein interactions. *PLoS ONE*, **6**, e23249.
 7. Muttenthaler, M. *et al.* (2021) Trends in peptide drug discovery. *Nat. Rev. Drug Discov.*, **20**, 309–325.
-8. Quiroga, R. and Villarreal, M.A. (2016) Vinardo: a scoring function based on Autodock Vina improving scoring, docking, and virtual screening. *PLoS ONE*, **11**, e0155183.
-9. Trott, O. and Olson, A.J. (2010) AutoDock Vina: improving the speed and accuracy of docking with a new scoring function, efficient optimization, and multithreading. *J. Comput. Chem.*, **31**, 455–461.
-10. Vajdos, F.F. *et al.* (1997) Crystal structure of cyclophilin A complexed with a binding dipeptide and with an active site inhibitor. *Protein Sci.*, **6**, 2297–2307.
-11. van Zundert, G.C. *et al.* (2016) The HADDOCK2.2 web server: user-friendly integrative modeling of biomolecular complexes. *J. Mol. Biol.*, **428**, 720–725.
-12. Wu, X. *et al.* (1995) Structural basis for the specific interaction of lysine-containing proline-rich peptides with the N-terminal SH3 domain of c-Crk. *Structure*, **3**, 215–226.
-13. Zhang, Y. and Sanner, M.F. (2019) AutoDock CrankPep: combining folding and docking for flexible peptide docking. *Bioinformatics*, **35**, 4321–4329.
-14. Zhu, X. *et al.* (1996) Structural analysis of substrate binding by the molecular chaperone DnaK. *Science*, **272**, 1606–1614.
+8. Trott, O. and Olson, A.J. (2010) AutoDock Vina: improving the speed and accuracy of docking with a new scoring function, efficient optimization, and multithreading. *J. Comput. Chem.*, **31**, 455–461.
+9. van Zundert, G.C. *et al.* (2016) The HADDOCK2.2 web server: user-friendly integrative modeling of biomolecular complexes. *J. Mol. Biol.*, **428**, 720–725.
+10. Xue, L.C. *et al.* (2016) PRODIGY: a web server for predicting the binding affinity of protein–protein complexes. *Bioinformatics*, **32**, 3676–3678.
+11. Zhang, Y. and Sanner, M.F. (2019) AutoDock CrankPep: combining folding and docking for flexible peptide docking. *Bioinformatics*, **35**, 4321–4329.

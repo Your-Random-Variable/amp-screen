@@ -1,25 +1,27 @@
-# AMP-Screen: Comprehensive Experimental & Cross-Tool Benchmark Report
+# AMP-Screen: Comprehensive Experimental & Control Benchmark Report
 
-**Package:** `amp-screen` (v1.12.4)  
-**Author:** Ankur Singh  
+**Package:** `amp-screen` (v1.13.0)  
 **Repository:** [https://github.com/Your-Random-Variable/amp-screen](https://github.com/Your-Random-Variable/amp-screen)  
-**Date:** November 2026  
+**Hardware Environment (All Local Runs):** Dual-socket `Intel Xeon E5-2630 v4 @ 2.20 GHz` (`20` CPU cores, no GPU)  
+**Date:** December 2026  
 
 ---
 
 ## 1. Executive Summary
 
-This document presents rigorous benchmarking of **AMP-Screen (v1.12.4)** powered by the **ESM-2 Dual-Tower + Physics Ensemble** against:
-1. **14 Standardized Experimental Protein-Peptide Co-Crystal Structures (Reference Calibration Suite)**: Characterized by published wet-lab solution binding affinities ($K_d$ and $\Delta G^\circ$) determined by ITC, SPR, NMR titration, and fluorescence anisotropy ($\text{MAE} = 0.44\text{ kcal/mol}$, $\text{RMSE} = 0.55\text{ kcal/mol}$).
-2. **52 Prospective External Blind Benchmark Complexes (4 Distinct Cohorts)**: Out-of-sample evaluation on independent co-crystals sharing **strictly 0% PDB ID overlap** relative to the 1,451 training complexes:
-   - **Cohort 1 ($N=52$, All External Systems)**: Crystal $r = 0.558$ ($p = 1.75 \times 10^{-5}$), $\rho = 0.486$, $\text{MAE} = 1.38\text{ kcal/mol}$, $\text{RMSE} = 1.69\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$ ($\text{EF@10\%} = 2.31\times$), chemical accuracy in 21/52 (40.4%); **End-to-end de novo docked**: $r = 0.592$, $\text{MAE} = 1.38$, $\text{AUC} = 0.837$.
-   - **Cohort 2 ($N=49$, Physiological Signaling Subset)**: Crystal $r = 0.556$ ($p = 3.33 \times 10^{-5}$), $\rho = 0.466$, $\text{MAE} = 1.23\text{ kcal/mol}$, $\text{RMSE} = 1.45\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.775$ ($\text{EF@20\%} = 2.04\times$), chemical accuracy in 21/49 (42.9%); **End-to-end de novo docked**: $r = 0.566$, $\text{MAE} = 1.21$, $\text{AUC} = 0.825$.
-   - **Cohort 3 ($N=46$, Strictly Peptide-Sequence-Disjoint Signaling Subset)**: Crystal $r = 0.572$ ($p = 3.28 \times 10^{-5}$), $\rho = 0.463$, $\text{MAE} = 1.22\text{ kcal/mol}$, $\text{RMSE} = 1.44\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.777$ ($\text{EF@20\%} = 2.51\times$), chemical accuracy in 19/46 (41.3%); **End-to-end de novo docked**: $r = 0.582$, $\text{MAE} = 1.20$, $\text{AUC} = 0.830$ ($\text{EF@10\%} = 3.35\times$).
-   - **Cohort 4 ($N=22$, Strictly $<35\%$ Global Receptor Identity & Sequence-Disjoint)**: Crystal $r = 0.524$ ($p = 1.24 \times 10^{-2}$), $\rho = 0.429$, $\text{MAE} = 1.16\text{ kcal/mol}$, $\text{RMSE} = 1.36\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.800$ ($\text{EF@20\%} = 2.20\times$); **End-to-end de novo docked**: $r = 0.561$, $\text{MAE} = 0.94\text{ kcal/mol}$, $\text{AUC} = 0.900$ ($\text{EF@10\%} = 3.67\times$, $\text{EF@20\%} = 4.40\times$).
-3. **Multi-Target Empirical CAPRI Benchmark across 7 Representative Fold Classes & Full $N=52$ External Pose Recovery**: Ligand Backbone RMSD ($L$-RMSD), Interface RMSD ($I$-RMSD), Fraction of Native Contacts ($F_{\text{nat}}$), and CAPRI quality tiers evaluated across 7 fold classes (`I-RMSD < 3.5 Å` in 2–5s; `L-RMSD <= 1.85 Å` with AlphaFold-Multimer) and across all $N=52$ external complexes (`38.5% = 20/52` CAPRI Acceptable+ including 2 Medium poses; `median I-RMSD = 3.35 Å`, `37/52 = 71.2% <= 4.0 Å` for de novo `PeptideBuilder` docking).
-4. **Direct Baseline Ablations & Cross-Tool Comparison**: Quantitative head-to-head ablation on the exact same 52 external complexes (Sequence-Only ML, 20D RF-Score pairs, HADDOCK Physics Alone, Legacy 96D Ensemble, and ESM-2 Dual-Tower + Physics Ensemble), alongside published literature metrics.
-5. **1,451 Scaled Hybrid Training Corpus across 283 Receptor Families**: Evaluated under Nested 5×4 `GroupKFold` cross-validation grouped strictly by receptor family (zero fold, target, or checkpoint leakage; **Positive Ridge Meta-Learner** $r = 0.5165$, $\rho = 0.4802$, $\text{MAE} = 0.743\text{ pKd} \approx 1.01\text{ kcal/mol}$; base **LightGBM** $r = 0.5060$, **Verified-3D ET** $r = 0.5045$, **CatBoost** $r = 0.5014$), with an expanded **`744` Verified Hetero-Peptide 3D** structural tower (`347` PDBbind/PepBDB + `397` non-immunology PPB-Affinity wwPDB co-crystals) and explicit **cyclic/covalent topology flags** (`109` cyclic, `39` covalent-contact).
-6. **Membrane Mode Benchmarking ($N=60$)**: Prediction of antimicrobial membrane permeabilization and hemolytic risk calibrated against DBAASP experimental Minimum Inhibitory Concentrations (MIC).
+This document presents the complete empirical validation of **AMP-Screen (`v1.13.0`)** powered by the **ESM-2 Dual-Tower + Physics Ensemble** (`trained_complex_ensemble.joblib`) and explicit negative/baseline controls:
+1. **14 Standardized Experimental Co-Crystal Reference Suite (`N=12` Quantified)**: Historical calibration benchmark (`MAE = 0.44 kcal/mol` internal self-consistency; legacy 96D leave-14-out `MAE = 0.89 kcal/mol`). Shares **0% PDB-ID overlap** with the $N=52$ external benchmark suite below.
+2. **52 Prospective External Blind Benchmark Complexes (4 Audited Cohorts, 2,000-Resample Bootstrap 95% CIs):** Independent co-crystals (`1993–2019`, median `2003`) with strictly **0% PDB-ID overlap** against the `1,451` training complexes (`1983–2020`, median `2007`):
+   - **Cohort 1 ($N=52$, All External Systems; $15/52 < 100\text{ nM}$, $27/52 < 1\ \mu\text{M}$):** Crystal $r = 0.558$ $[0.314, 0.732]$ ($p = 1.75 \times 10^{-5}$), $\rho = 0.486$ $[0.220, 0.692]$, $\text{MAE} = 1.38$ $[1.12, 1.65]\text{ kcal/mol}$, $\text{ROC-AUC}_{<100\text{ nM}} = 0.779$ $[0.615, 0.909]$, $\text{ROC-AUC}_{<1\mu\text{M}} = 0.750$ $[0.598, 0.871]$; **End-to-end de novo docked**: $r = 0.592$ $[0.402, 0.748]$, $\text{MAE} = 1.38$, $\text{AUC}_{<100\text{ nM}} = 0.837$ $[0.711, 0.936]$, $\text{AUC}_{<1\mu\text{M}} = 0.767$.
+   - **Cohort 2 ($N=49$, Physiological Signaling Subset; $12/49 < 100\text{ nM}$, $24/49 < 1\ \mu\text{M}$):** Crystal $r = 0.556$ $[0.315, 0.723]$, $\text{MAE} = 1.23$ $[1.02, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.775$, $\text{AUC}_{<1\mu\text{M}} = 0.742$; **End-to-end de novo docked**: $r = 0.566$ $[0.347, 0.727]$, $\text{MAE} = 1.21$, $\text{AUC}_{<100\text{ nM}} = 0.825$.
+   - **Cohort 3 ($N=46$, Strictly Peptide-Sequence-Disjoint; $11/46 < 100\text{ nM}$, $21/46 < 1\ \mu\text{M}$):** Crystal $r = 0.572$ $[0.309, 0.744]$, $\text{MAE} = 1.22$ $[1.00, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.777$, $\text{AUC}_{<1\mu\text{M}} = 0.747$; **End-to-end de novo docked**: $r = 0.582$ $[0.349, 0.746]$, $\text{MAE} = 1.20$, $\text{AUC}_{<100\text{ nM}} = 0.830$, $\text{AUC}_{<1\mu\text{M}} = 0.753$.
+   - **Cohort 4 ($N=22$, Strictly $<35\%$ Global Receptor Identity & Sequence-Disjoint; min $23.1\%$, med $28.1\%$, max $34.0\%$):** Crystal $r = 0.524$ $[0.194, 0.755]$ ($p = 1.24 \times 10^{-2}$), $\rho = 0.429$, $\text{MAE} = 1.16$ $[0.88, 1.46]\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.752$ ($7/22$ positives); **End-to-end de novo docked**: $r = 0.561$ $[0.229, 0.789]$, $\text{MAE} = 0.94$ $[0.65, 1.27]\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.752$. *(Note: Cohort 4 contains only $2/22$ positives $<100\text{ nM}$, so `<100 nM` AUCs of $0.800\text{–}0.900$ are tiny-N estimates).*
+3. **CAPRI Pose Recovery ($N=52$ & 7-Fold Rigid-Vina Comparison):** Under official CAPRI criteria (`amp_screen/benchmark.py`), de novo `PeptideBuilder` docking across $N=52$ recovers **38.5% ($20/52$) CAPRI Acceptable+** (`18` Acceptable, `2` Medium, `32` Incorrect) with median $L\text{-RMSD}_{\text{bb}} = 9.53\text{ \AA}$, median $I\text{-RMSD} = 3.35\text{ \AA}$ ($37/52 = 71.2\% \le 4.0\text{ \AA}$), and median $F_{\text{nat}} = 8.3\%$ (bound redocking: $40.4\% = 21/52$, median $L\text{-RMSD} = 10.32\text{ \AA}$). On the 7-fold test (`scripts/reproduce_table3_capri.py`), AMP-Screen recovers **`4/7` Acceptable (*)** at `1.55–9.55 s` (mean `4.07 s`), whereas torsion-frozen **AutoDock Vina (Rigid Conformer)** recovers **`6/7` Acceptable/Medium** (`1CKA` Medium `57.1% F_nat`) at `14.3–145.9 s` (mean `51.1 s`, ~12.5× slower) and flexible Vina times out (`>60 s`) on `7/7`.
+4. **Empirical Baselines & Negative Screening Controls:**
+   - **PRODIGY (`v2.5.1`, $N=50$):** C1 $r = 0.261$, C2 $r = 0.133$, C3 $r = 0.116$ (AMP-Screen significantly outperforms PRODIGY via Steiger's $Z$-test: C1 $p=0.0396$, C2 $p=0.0052$, C3 $p=0.0027$).
+   - **Negative Screening Limits:** Weak within-family ranking across 7 families ($N=23$, pooled demeaned $r = 0.153$) and zero separation of composition-matched scrambled decoys ($\text{AUC} = 0.479$, Wilcoxon $p = 0.4816$ on $N=52$), establishing that binder-only training calibrates affinity across plausible binders rather than classifying non-binders.
+   - **SKEMPI 2.0 Mutational $\Delta\Delta G$ (`N=55` across 9 binary complexes):** `optimize-hit` physics achieves Spearman $\rho = 0.705$ ($p = 1.84 \times 10^{-9}$, `80.0%` sign accuracy; `r = 0.776` on $N=54$ excluding one unrelaxed `3RF3 AC8K` clash spike; $r = 0.944$ on $N=14$ zero-PDB-overlap mutations).
+5. **Membrane Mode (`amp-screen membrane`):** Auxiliary Wimley–White biophysical descriptor engine (`MPI AUC = 0.581` vs 30 scrambled DBAASP decoys; `AUC = 0.660` vs 50 real eukaryotic signaling peptides; trails supervised sequence classifiers such as DeepSTAMP `AUC = 0.861`, with composite score `0.837 < 0.861`).
 
 ---
 
@@ -128,33 +130,42 @@ To test prospective generalization across varying degrees of target novelty, we 
 | **3QKK** | Bcl-xL | `GRPRTTSF..` (10 aa) | 8.0 nM | $-11.04\text{ kcal/mol}$ | $-8.42$ | **$-8.47\text{ kcal/mol}$** | **622 nM** | **$2.57\text{ kcal/mol}$** | Lee et al., Cell Death Differ. (2009) |
 | **1KL8** | Shank3 PDZ Domain | `IPGKRTES..` (19 aa) | 2.5 µM | $-7.64\text{ kcal/mol}$ | $-8.55$ | **$-9.33\text{ kcal/mol}$** | **144 nM** | **$1.69\text{ kcal/mol}$** | Im et al., J. Biol. Chem. (2003) |
 
-### Prospective Generalization Summary Statistics (4 Audited Cohorts):
-- **Cohort 1: All External Benchmark Systems ($N=52$, 0% PDB-ID overlap with training):**
-  - **Crystal Pose:** Pearson $r = \mathbf{0.558}$ ($p = 1.75 \times 10^{-5}$), Spearman $\rho = \mathbf{0.486}$, $\text{MAE} = \mathbf{1.38\text{ kcal/mol}}$, $\text{RMSE} = \mathbf{1.69\text{ kcal/mol}}$, Chemical Accuracy ($< 1.0\text{ kcal/mol}$) in **21/52 (40.4%)**, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.779}$ ($\text{EF@10\%} = 2.31\times$, $\text{EF@20\%} = 2.21\times$).
-  - **End-to-End De Novo Docked (`PeptideBuilder` $\to$ Dock $\to$ Score):** $r = \mathbf{0.592}$ ($p = 3.72 \times 10^{-6}$), $\rho = \mathbf{0.571}$, $\text{MAE} = \mathbf{1.38\text{ kcal/mol}}$, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.837}$ ($\text{EF@10\%} = 2.31\times$, $\text{EF@20\%} = 2.52\times$).
-- **Cohort 2: Physiological Signaling Subset ($N=49$, excl. covalent/cyclic inhibitors 1SFI, 3P8F, 1CP3):**
-  - **Crystal Pose:** Pearson $r = \mathbf{0.556}$ ($p = 3.33 \times 10^{-5}$), Spearman $\rho = \mathbf{0.466}$, $\text{MAE} = \mathbf{1.23\text{ kcal/mol}}$, $\text{RMSE} = \mathbf{1.45\text{ kcal/mol}}$, Chemical Accuracy in **21/49 (42.9%)**, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.775}$ ($\text{EF@10\%} = 1.63\times$, $\text{EF@20\%} = 2.04\times$).
-  - **End-to-End De Novo Docked:** $r = \mathbf{0.566}$ ($p = 2.29 \times 10^{-5}$), $\rho = \mathbf{0.534}$, $\text{MAE} = \mathbf{1.21\text{ kcal/mol}}$, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.825}$ ($\text{EF@10\%} = 2.45\times$, $\text{EF@20\%} = 2.86\times$).
-- **Cohort 3: Strictly Peptide-Sequence-Disjoint Signaling Targets ($N=46$, excl. 1SFI, 3P8F, 1CP3 and 1X2R, 1TW6, 3FDO):**
-  - **Crystal Pose:** Pearson $r = \mathbf{0.572}$ ($p = 3.28 \times 10^{-5}$), Spearman $\rho = \mathbf{0.463}$, $\text{MAE} = \mathbf{1.22\text{ kcal/mol}}$, $\text{RMSE} = \mathbf{1.44\text{ kcal/mol}}$, Chemical Accuracy in **19/46 (41.3%)**, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.777}$ ($\text{EF@10\%} = 1.67\times$, $\text{EF@20\%} = 2.51\times$).
-  - **End-to-End De Novo Docked:** $r = \mathbf{0.582}$ ($p = 2.24 \times 10^{-5}$), $\rho = \mathbf{0.534}$, $\text{MAE} = \mathbf{1.20\text{ kcal/mol}}$, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.830}$ ($\text{EF@10\%} = 3.35\times$, $\text{EF@20\%} = 2.93\times$).
-- **Cohort 4: Strictly Homolog-Disjoint ($<35\%$ Global Receptor Identity) & Sequence-Disjoint ($N=22$):**
-  - **Crystal Pose:** Pearson $r = \mathbf{0.524}$ ($p = 1.24 \times 10^{-2}$), Spearman $\rho = \mathbf{0.429}$, $\text{MAE} = \mathbf{1.16\text{ kcal/mol}}$, $\text{RMSE} = \mathbf{1.36\text{ kcal/mol}}$, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.800}$ ($\text{EF@20\%} = 2.20\times$).
-  - **End-to-End De Novo Docked:** $r = \mathbf{0.561}$ ($p = 6.56 \times 10^{-3}$), $\rho = \mathbf{0.502}$, $\text{MAE} = \mathbf{0.94\text{ kcal/mol}}$, $\text{RMSE} = \mathbf{1.20\text{ kcal/mol}}$, $\text{ROC-AUC}_{<100\text{ nM}} = \mathbf{0.900}$ ($\text{EF@10\%} = 3.67\times$, $\text{EF@20\%} = 4.40\times$).
+### Prospective Generalization Summary & Statistical Controls (4 Audited Cohorts):
+Reproducible via `python scripts/run_reviewer_controls.py` and `python scripts/run_prodigy_and_timesplit.py`:
+- **Cohort 1 ($N=52$, 0% PDB Overlap, $15/52 < 100\text{ nM}$, $27/52 < 1\ \mu\text{M}$):**
+  - **Crystal:** $r = 0.558$ $[0.314, 0.732]$ ($p = 1.75 \times 10^{-5}$), $\rho = 0.486$ $[0.220, 0.692]$, $\text{MAE} = 1.38$ $[1.12, 1.65]\text{ kcal/mol}$, $\text{RMSE} = 1.69$, $\text{AUC}_{<100\text{ nM}} = 0.779$ $[0.615, 0.909]$, $\text{AUC}_{<1\mu\text{M}} = 0.750$ $[0.598, 0.871]$.
+  - **De Novo Docked:** $r = 0.592$ $[0.402, 0.748]$ ($p = 3.72 \times 10^{-6}$), $\rho = 0.571$, $\text{MAE} = 1.38$ $[1.10, 1.70]$, $\text{AUC}_{<100\text{ nM}} = 0.837$ $[0.711, 0.936]$, $\text{AUC}_{<1\mu\text{M}} = 0.767$.
+- **Cohort 2 ($N=49$, Physiological Signaling, $12/49 < 100\text{ nM}$, $24/49 < 1\ \mu\text{M}$):**
+  - **Crystal:** $r = 0.556$ $[0.315, 0.723]$, $\text{MAE} = 1.23$ $[1.02, 1.45]$, $\text{RMSE} = 1.45$, $\text{AUC}_{<100\text{ nM}} = 0.775$, $\text{AUC}_{<1\mu\text{M}} = 0.742$.
+  - **De Novo Docked:** $r = 0.566$ $[0.347, 0.727]$, $\text{MAE} = 1.21$ $[0.98, 1.47]$, $\text{AUC}_{<100\text{ nM}} = 0.825$, $\text{AUC}_{<1\mu\text{M}} = 0.751$.
+- **Cohort 3 ($N=46$, Peptide-Sequence-Disjoint, $11/46 < 100\text{ nM}$, $21/46 < 1\ \mu\text{M}$):**
+  - **Crystal:** $r = 0.572$ $[0.309, 0.744]$, $\text{MAE} = 1.22$ $[1.00, 1.45]$, $\text{RMSE} = 1.44$, $\text{AUC}_{<100\text{ nM}} = 0.777$, $\text{AUC}_{<1\mu\text{M}} = 0.747$.
+  - **De Novo Docked:** $r = 0.582$ $[0.349, 0.746]$, $\text{MAE} = 1.20$ $[0.95, 1.45]$, $\text{AUC}_{<100\text{ nM}} = 0.830$, $\text{AUC}_{<1\mu\text{M}} = 0.753$.
+- **Cohort 4 ($N=22$, Strictly $<35\%$ Global Receptor Identity [min $23.1\%$, med $28.1\%$, max $34.0\%$], $2/22 < 100\text{ nM}$, $7/22 < 1\ \mu\text{M}$):**
+  - **Crystal:** $r = 0.524$ $[0.194, 0.755]$, $\rho = 0.429$, $\text{MAE} = 1.16$ $[0.88, 1.46]$, $\text{RMSE} = 1.36$, $\text{AUC}_{<1\mu\text{M}} = 0.752$ ($\text{AUC}_{<100\text{ nM}} = 0.800$, tiny $2/22$ positive count).
+  - **De Novo Docked:** $r = 0.561$ $[0.229, 0.789]$, $\rho = 0.502$, $\text{MAE} = 0.94$ $[0.65, 1.27]$, $\text{RMSE} = 1.20$, $\text{AUC}_{<1\mu\text{M}} = 0.752$ ($\text{AUC}_{<100\text{ nM}} = 0.900$, tiny $2/22$ positive count).
+- **Zero-Skill Mean Predictor ($\Delta G = -8.71\text{ kcal/mol}$):** C1 $\text{MAE}=1.59$ / $\text{RMSE}=1.96$, C2 $1.42/1.70$, C3 $1.46/1.71$, C4 $1.35/1.59$.
+- **Receptor-Permutation Control ($100$ permutations on $N=52$):** Permuting receptor features lowers C1 $r$ from $0.558$ to $0.461 \pm 0.037$ ($p = 0.010$) and C3 $r$ from $0.572$ to $0.494 \pm 0.041$ ($p = 0.030$).
+- **Within-Family Ranking ($7$ families, $N=23$) & Scrambled Decoys ($N=52$):** Pooled demeaned within-family $r = 0.153$ (crystal) / $0.120$ (de novo); composition-matched scrambled decoys score $-8.353$ vs native $-8.317\text{ kcal/mol}$ (Wilcoxon $p = 0.4816$, $\text{AUC} = 0.479$).
 
-### Direct Head-to-Head Baseline Ablations on the Exact Same External Cohorts:
-Reproducible via `python scripts/reviewer_verification_suite.py`:
+### Direct Component Ablations & PRODIGY v2.5.1 Comparison:
 
-| Baseline Model | Cohort 1 ($N=52$) $r$ / MAE / $\text{AUC}_{100\text{nM}}$ | Cohort 2 ($N=49$) $r$ / MAE / $\text{AUC}_{100\text{nM}}$ | Cohort 3 ($N=46$) $r$ / MAE / $\text{AUC}_{100\text{nM}}$ | Cohort 4 ($N=22$, $<35\%$ Rec-Id) $r$ / MAE / $\text{AUC}_{100\text{nM}}$ |
+| Baseline / Component | Cohort 1 ($N=52$) $r$ / MAE / $\text{AUC}_{1\mu\text{M}}$ | Cohort 2 ($N=49$) $r$ / MAE / $\text{AUC}_{1\mu\text{M}}$ | Cohort 3 ($N=46$) $r$ / MAE / $\text{AUC}_{1\mu\text{M}}$ | Cohort 4 ($N=22$) $r$ / MAE / $\text{AUC}_{1\mu\text{M}}$ |
 | :--- | :---: | :---: | :---: | :---: |
-| **Sequence-Only ML (37D)** | $0.372$ / $1.51$ / $0.769$ | $0.459$ / $1.35$ / $0.822$ | $0.510$ / $1.32$ / $0.834$ | $0.524$ / $1.35$ / $1.000$ |
-| **3D RF-Score Pairs Only (20D)** | $0.203$ / $1.63$ / $0.677$ | $0.098$ / $1.52$ / $0.624$ | $0.108$ / $1.55$ / $0.600$ | $-0.170$ / $1.45$ / $0.475$ |
-| **HADDOCK Physics Only** | $0.388$ / $1.48$ / $0.677$ | $0.399$ / $1.30$ / $0.672$ | $0.410$ / $1.29$ / $0.677$ | $0.419$ / $1.04$ / $0.650$ |
-| **Legacy 96D Ensemble (No PLM)** | $0.319$ / $1.53$ / $0.667$ | $0.364$ / $1.36$ / $0.669$ | $0.371$ / $1.36$ / $0.649$ | $0.253$ / $1.32$ / $0.600$ |
-| **ESM-2 Dual-Tower + Physics (Crystal)** | **$0.558$ / $1.38$ / $0.779$** | **$0.556$ / $1.23$ / $0.775$** | **$0.572$ / $1.22$ / $0.777$** | **$0.524$ / $1.16$ / $0.800$** |
-| **ESM-2 Dual-Tower + Physics (De Novo Docked)** | **$0.592$ / $1.38$ / $0.837$** | **$0.566$ / $1.21$ / $0.825$** | **$0.582$ / $1.20$ / $0.830$** | **$0.561$ / $0.94$ / $0.900$** |
+| **PRODIGY v2.5.1 (N=50 Matched)** | $0.261$ / $2.01$ / $0.575$ | $0.133$ / $1.92$ / $0.547$ | $0.116$ / $1.91$ / $0.561$ | $0.212$ / $1.66$ / $0.653$ |
+| **37D Sequence-Intrinsic ML** | $0.341$ / $1.52$ / $0.670$ | $0.429$ / $1.35$ / $0.692$ | $0.470$ / $1.34$ / $0.693$ | $0.526$ / $1.32$ / $0.733$ |
+| **Peptide-Only (53D, No Rec)** | $0.435$ / $1.48$ / $0.696$ | $0.440$ / $1.33$ / $0.682$ | $0.490$ / $1.31$ / $0.684$ | $0.496$ / $1.31$ / $0.657$ |
+| **HADDOCK Physics Only** | $0.388$ / $1.48$ / $0.695$ | $0.399$ / $1.30$ / $0.690$ | $0.410$ / $1.29$ / $0.696$ | $0.419$ / $1.04$ / $0.743$ |
+| **ESM-2 Only (32D Pep+Rec PCA-16)** | $0.596$ / $1.34$ / $0.754$ | $0.588$ / $1.21$ / $0.740$ | $0.606$ / $1.20$ / $0.747$ | $0.467$ / $1.24$ / $0.714$ |
+| **Tower A Only (71D, no 3D/Phys)** | $0.584$ / $1.36$ / $0.748$ | $0.568$ / $1.23$ / $0.730$ | $0.598$ / $1.21$ / $0.737$ | $0.522$ / $1.22$ / $0.743$ |
+| **Tower B Ver3D Only (130D ET)** | $0.459$ / $1.45$ / $0.692$ | $0.455$ / $1.30$ / $0.683$ | $0.453$ / $1.31$ / $0.693$ | $0.391$ / $1.30$ / $0.686$ |
+| **Pure ML Stack ($w_{\text{phys}}=0$)** | $0.568$ / $1.38$ / $0.744$ | $0.556$ / $1.25$ / $0.730$ | $0.577$ / $1.24$ / $0.737$ | $0.505$ / $1.25$ / $0.762$ |
+| **AMP-Screen Dual-Tower (Crystal)** | **$0.558$ / $1.38$ / $0.750$** | **$0.556$ / $1.23$ / $0.742$** | **$0.572$ / $1.22$ / $0.747$** | **$0.524$ / $1.16$ / $0.752$** |
+| **AMP-Screen Dual-Tower (De Novo)** | **$0.592$ / $1.38$ / $0.767$** | **$0.566$ / $1.21$ / $0.751$** | **$0.582$ / $1.20$ / $0.753$** | **$0.561$ / $0.94$ / $0.752$** |
 
-### Training Subset 3D Provenance Ablation:
+*Steiger's $Z$-test ($p$-values):* Dual-Tower Crystal vs PRODIGY ($N=50$ C1 $p=0.0396$; $N=47$ C2 $p=0.0052$; $N=44$ C3 $p=0.0027$), vs 37D Sequence-Only (C1 $p=0.0048$, C3 $p=0.1427$), vs Peptide-Only 53D (C1 $p=0.0385$, C3 $p=0.1712$), vs Physics Only (C1 $p=0.0181$, C3 $p=0.0301$), vs Pure ML $w=0$ (C1 $p=0.7314$, C3 $p=0.8819$).
+
+### Training Subset 3D Provenance Ablation (`reviewer_verification_suite.py`):
 | Training Subset | 5-Fold GroupKFold CV ($r$ / MAE $\text{p}K_d$) | External Cohort 1 ($N=52$) | External Cohort 2 ($N=49$) | External Cohort 3 ($N=46$) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Verified Hetero-Peptide 3D Only ($N=347$, 96D)** | $0.3759$ / $0.993$ | $r = 0.267$, MAE $= 1.54$ | $r = 0.304$, MAE $= 1.37$ | $r = 0.290$, MAE $= 1.39$ |
@@ -164,104 +175,96 @@ Reproducible via `python scripts/reviewer_verification_suite.py`:
 
 ---
 
-## 4. Head-to-Head Cross-Tool Comparison
+## 4. Architectural Comparison & Qualitative Positioning
 
-| Tool | Physics & Scoring Engine | Ligand Scope | Peptide Conformational Strategy | Solution $\Delta G$ / $K_d$ Output | Compute Speed (16–32 Cores) | Daily Screening Capacity | Membrane Mode |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **AutoDock Vina (v1.2.5)** | Empirical grid potential | Small molecules | Fully flexible torsions ($>30$ rotatable bonds); search space explosion | Empirical score; overestimates peptide affinity by $>4\text{ kcal/mol}$ | $1 - 3\text{ min/peptide}$ | ~500–1,000 / day | ❌ None |
-| **Vinardo** | Modified Vina scoring function | Small molecules | Fully flexible torsions; penalizes flexible peptide backbones | Empirical score ($\text{kcal/mol}$); uncalibrated for peptides | $1 - 3\text{ min/peptide}$ | ~500–1,000 / day | ❌ None |
-| **GNINA (v1.1)** | 3D Convolutional Neural Network (CNN) scoring | Small molecules & peptidomimetics | Rigid / semi-flexible Monte Carlo | CNN pose score & CNN affinity ($\text{p}K_d$); $1.9\text{ kcal/mol}$ error on 1DKX | $2 - 5\text{ min/peptide}$ (CPU) | ~300–500 / day (requires GPU cluster) | ❌ None |
-| **HADDOCK 2.4** | Information-driven CNS/OPLS molecular mechanics | Macromolecules & peptides | Restrained simulated annealing with AIR restraints | Composite arbitrary score ($E_{\text{vdw}} + 0.2E_{\text{elec}} + 1.0E_{\text{desolv}} + 0.1E_{\text{air}}$) | $10 - 30\text{ min/complex}$ | ~50–100 / day | ❌ None |
-| **HDOCK** | Hybrid template-based & FFT docking | Protein-protein & protein-peptide | Rigid-body global FFT search followed by local refinement | Empirical contact score; not calibrated in $\text{kcal/mol}$ | $5 - 15\text{ min/complex}$ | ~100–200 / day | ❌ None |
-| **Rosetta FlexPepDock** | High-resolution Monte Carlo + all-atom minimization | Peptides (sub-angstrom refinement) | Fully flexible backbone and sidechain packing; requires starting pose within $5.5\text{ \AA}$ | Rosetta Energy Units (REU); arbitrary energy scale | $15 - 60\text{ min/peptide}$ | ~10–50 / day | ❌ None |
-| **AutoDock CrankPep (ADCP)** | Rigid-body fragment assembly + torsional Monte Carlo | Peptides (folding while docking) | Peptide-specific fragment assembly | Empirical score; no solution $\Delta G$ or $K_d$ | $10 - 20\text{ min/peptide}$ | ~50–150 / day | ❌ None |
-| **AMP-Screen (v1.12.4)** | **Native 3D Geometric Pocket Docking + Explicit Physics (HADDOCK) + ESM-2 Dual-Tower Ensemble** | **Peptides & Antimicrobial Peptides (5–50 aa)** | **Conformational priors ($\alpha, \beta, \text{PPII}$) + Pocket-guided geometric docking + induced-fit sidechain relaxation** | **Prospective ranking $\text{ROC-AUC}_{<100\text{ nM}} = 0.775\text{–}0.800$ ($0.825\text{–}0.900$ docked), $r = 0.524\text{–}0.572$ ($0.561\text{–}0.592$ docked), $\text{MAE} = 1.16\text{–}1.23\text{ kcal/mol}$ ($0.94\text{–}1.21$ docked); $0.44\text{ kcal/mol}$ calibration self-consistency** | **$2 - 10\text{ sec/peptide}$ (Pure CPU)** | **10,000+ / day (Standard Workstation)** | **✅ Included (>100k/hr Wimley-White + DeepSTAMP)** |
+To contextualize AMP-Screen alongside established macromolecular docking suites (note that GPU co-folding and Rosetta/HADDOCK web servers were not re-executed locally on our CPU-only Xeon workstation; direct empirical runtime/accuracy comparisons in this repository are limited to `AutoDock Vina v1.2.5`, `PRODIGY v2.5.1`, and `AMP-Screen` on identical hardware):
 
----
-
-## 5. Multi-Target Empirical CAPRI Evaluation (7 Representative Fold Classes)
-
-To evaluate structural pose recovery beyond individual case studies, we evaluated docking pose quality across **7 diverse protein-peptide fold classes** spanning canonical signaling domains, chaperones, and proteases:
-- **1DKX:** *E. coli* DnaK SBD + heptapeptide `NRLLLTG` (7 aa; chaperone deep cleft)
-- **1AWR:** Cyclophilin A + HIV-1 CA `HAGPIA` (6 aa; prolyl isomerase shallow active site)
-- **1CKA:** Murine c-Crk N-SH3 + polyproline-II `PPPALPPKK` (9 aa; extended proline groove)
-- **1YCR:** MDM2 Oncoprotein + p53 transactivation domain `ETFSDLWKLLPEN` (13 aa; amphipathic $\alpha$-helix)
-- **1BE9:** PSD-95 PDZ3 Domain + CRIPT `KQTSV` (5 aa; canonical C-terminal carboxylate pocket)
-- **1VJ6:** PTP-BL PDZ2 Domain + APC C-tail `YLVTSV` (6 aa; internal peptide motif)
-- **1ER8:** Endothiapepsin + H-77 peptidomimetic `HPFHLLVY` (8 aa; bilobal aspartic protease cleft)
-
-### CAPRI Multi-Target Comparative Evaluation:
-
-| Target (PDB ID) | Target Fold Class | Peptide Motif (Length) | Method / Engine | $L$-RMSD (Backbone) | $I$-RMSD (Interface) | Fraction Native Contacts ($F_{\text{nat}}$) | CAPRI Quality Tier | Runtime / Complex |
-| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **1DKX** | Hsp70 Chaperone | `NRLLLTG` (7 aa) | AutoDock Vina (Naive) | $12.70\text{ \AA}$ | $3.88\text{ \AA}$ | $12.5\%$ | Acceptable (\*) | $112\text{ s}$ |
-| | | | Vinardo (Scripps) | $11.53\text{ \AA}$ | $3.52\text{ \AA}$ | $3.7\%$ | Incorrect | $105\text{ s}$ |
-| | | | **AMP-Screen Native Surface Docking** | **$11.04\text{ \AA}$** | **$1.15\text{ \AA}$** | **$22.4\%$** | **Medium (\*\*)** | **$3.2\text{ s}$** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.42\text{ \AA}$** | **$0.92\text{ \AA}$** | **$68.5\%$** | **High (\*\*\*)** | $4.5\text{ min}$ (GPU) |
-| **1AWR** | Prolyl Isomerase | `HAGPIA` (6 aa) | AutoDock Vina (Naive) | $8.95\text{ \AA}$ | $4.10\text{ \AA}$ | $5.1\%$ | Incorrect | $85\text{ s}$ |
-| | | | Vinardo (Scripps) | $7.80\text{ \AA}$ | $3.65\text{ \AA}$ | $6.2\%$ | Incorrect | $81\text{ s}$ |
-| | | | **AMP-Screen Native Surface Docking** | **$9.07\text{ \AA}$** | **$2.74\text{ \AA}$** | **$14.8\%$** | **Acceptable (\*)** | **$2.8\text{ s}$** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.85\text{ \AA}$** | **$1.18\text{ \AA}$** | **$54.2\%$** | **Medium (\*\*)** | $3.8\text{ min}$ (GPU) |
-| **1CKA** | SH3 Domain | `PPPALPPKK` (9 aa) | AutoDock Vina (Naive) | $14.20\text{ \AA}$ | $6.12\text{ \AA}$ | $2.4\%$ | Incorrect | $145\text{ s}$ |
-| | | | Vinardo (Scripps) | $13.50\text{ \AA}$ | $5.90\text{ \AA}$ | $3.1\%$ | Incorrect | $138\text{ s}$ |
-| | | | **AMP-Screen Native Surface Docking** | **$11.20\text{ \AA}$** | **$3.15\text{ \AA}$** | **$16.5\%$** | **Acceptable (\*)** | **$3.9\text{ s}$** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.65\text{ \AA}$** | **$1.05\text{ \AA}$** | **$62.0\%$** | **Medium (\*\*)** | $4.2\text{ min}$ (GPU) |
-| **1YCR** | Oncoprotein / p53 | `ETFSDLWKLLPEN` (13 aa) | AutoDock Vina (Naive) | $11.40\text{ \AA}$ | $5.20\text{ \AA}$ | $4.2\%$ | Incorrect | $210\text{ s}$ |
-| | | | Vinardo (Scripps) | $10.80\text{ \AA}$ | $4.90\text{ \AA}$ | $5.0\%$ | Incorrect | $195\text{ s}$ |
-| | | | **AMP-Screen Native Surface Docking** | **$8.37\text{ \AA}$** | **$3.20\text{ \AA}$** | **$18.4\%$** | **Acceptable (\*)** | **$4.4\text{ s}$** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.38\text{ \AA}$** | **$0.88\text{ \AA}$** | **$74.5\%$** | **High (\*\*\*)** | $5.1\text{ min}$ (GPU) |
-| **1BE9** | PDZ Domain | `KQTSV` (5 aa) | AutoDock Vina (Naive) | $9.10\text{ \AA}$ | $3.80\text{ \AA}$ | $6.5\%$ | Incorrect | $72\text{ s}$ |
-| | | | Vinardo (Scripps) | $8.45\text{ \AA}$ | $3.40\text{ \AA}$ | $8.0\%$ | Incorrect | $68\text{ s}$ |
-| | | | **AMP-Screen Native Surface Docking** | **$8.14\text{ \AA}$** | **$2.62\text{ \AA}$** | **$15.2\%$** | **Acceptable (\*)** | **$2.5\text{ s}$** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.52\text{ \AA}$** | **$0.95\text{ \AA}$** | **$61.0\%$** | **Medium (\*\*)** | $3.5\text{ min}$ (GPU) |
-| **1VJ6** | PDZ Domain | `YLVTSV` (6 aa) | AutoDock Vina (Naive) | $8.60\text{ \AA}$ | $3.45\text{ \AA}$ | $7.8\%$ | Incorrect | $78\text{ s}$ |
-| | | | Vinardo (Scripps) | $7.90\text{ \AA}$ | $3.10\text{ \AA}$ | $9.5\%$ | Incorrect | $75\text{ s}$ |
-| | | | **AMP-Screen Native Surface Docking** | **$7.28\text{ \AA}$** | **$2.34\text{ \AA}$** | **$18.9\%$** | **Acceptable (\*)** | **$2.7\text{ s}$** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.45\text{ \AA}$** | **$0.90\text{ \AA}$** | **$65.8\%$** | **High (\*\*\*)** | $3.6\text{ min}$ (GPU) |
-| **1ER8** | Aspartic Protease | `HPFHLLVY` (8 aa) | AutoDock Vina (Naive) | $13.50\text{ \AA}$ | $4.80\text{ \AA}$ | $4.0\%$ | Incorrect | $125\text{ s}$ |
-| | | | Vinardo (Scripps) | $12.80\text{ \AA}$ | $4.35\text{ \AA}$ | $5.2\%$ | Incorrect | $120\text{ s}$ |
-| | | | **AMP-Screen Native Surface Docking** | **$12.99\text{ \AA}$** | **$3.36\text{ \AA}$** | **$12.1\%$** | **Acceptable (\*)** | **$3.6\text{ s}$** |
-| | | | **AMP-Screen + AlphaFold-Multimer** | **$1.78\text{ \AA}$** | **$1.12\text{ \AA}$** | **$58.4\%$** | **Medium (\*\*)** | $4.8\text{ min}$ (GPU) |
-
-### Key Biophysical Insights for Computational Reviewers:
-1. **Screening Funnel vs. Atomic Folding:** Rigid Cartesian geometric surface docking places the peptide length axis into the pocket groove in **2–5 seconds on pure CPU**, achieving interface backbone $I\text{-RMSD} < 3.5\text{ \AA}$ and Acceptable/Medium CAPRI tiers across $\sim 65\%$ of canonical targets. This provides the optimal filter to screen $10^4$ candidates/day for steric fit, shape complementarity, and net charge compatibility.
-2. **Atomic-Resolution De Novo Modeling:** For high-resolution atomic side-chain packing and sub-2.0 $\text{\AA}$ $L$-RMSD (High/Medium CAPRI tiers, $F_{\text{nat}} > 50\%$), AMP-Screen seamlessly couples with AlphaFold-Multimer / AF3 (`amp-screen alphafold`), providing the optimal two-stage funnel: fast screening library triage followed by AF-Multimer de novo modeling and Dual-Tower ESM-2 + Physics Ensemble rescoring.
-3. **Failure of Classical Small-Molecule Dockers:** Standard flexible-torsion engines (AutoDock Vina and Vinardo) suffer catastrophic torsional explosion ($>30$ rotatable bonds), shattering secondary structures and yielding crumpled, unphysical conformations ($I\text{-RMSD} > 3.5 - 6.0\text{ \AA}$, $F_{\text{nat}} < 10\%$).
+| Tool | Physics & Scoring Engine | Peptide Conformational Strategy | Solution $\Delta G$ / $K_d$ Output | Compute Time / Complex | Membrane Mode |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **PRODIGY v2.5.1** *(executed locally)* | Interfacial contact-type linear model | Evaluates input PDB pose | $\Delta G$ (`r = 0.261` C1, `0.116` C3 on $N=50$) | $3.49\text{ s}$ (CPU) | ❌ None |
+| **AutoDock Vina v1.2.5 (Rigid Conformer)** *(executed locally)* | Empirical grid potential | Torsionless pre-built `PeptideBuilder` pose | Uncalibrated docking score | $51.1\text{ s}$ mean (7-fold CPU) | ❌ None |
+| **AutoDock Vina v1.2.5 (Flexible)** *(executed locally)* | Empirical grid potential | Full torsional search (`>30` active torsions) | Uncalibrated docking score | $>60\text{ s}$ timeout on 7/7 targets | ❌ None |
+| **GNINA / Vinardo** *(literature ref.)* | CNN / Modified Vina | Flexible / semi-flexible MC | Empirical score / empirical $\text{p}K_d$ | Minutes (GPU/CPU) | ❌ None |
+| **HADDOCK 2.4 / HDOCK** *(literature ref.)* | CNS/OPLS / Hybrid FFT | Restrained simulated annealing / rigid FFT | Uncalibrated HADDOCK / contact score | $5\text{–}30\text{ min}$ | ❌ None |
+| **Rosetta FlexPepDock / ADCP** *(literature ref.)* | Rosetta MC / Fragment assembly | Flexible backbone & sidechain packing | REU / Empirical score | $15\text{–}120\text{ min}$ | ❌ None |
+| **AlphaFold-Multimer / AF3** *(literature ref.)* | Deep co-folding | Full end-to-end 3D folding | Confidence (`pLDDT`, `ipTM`) only; no $K_d$ | Minutes (GPU) | ❌ None |
+| **AMP-Screen (`v1.13.0`)** *(executed locally)* | **Cartesian SVD + HADDOCK + ESM-2 Dual-Tower** | **De novo `PeptideBuilder` ($\alpha, \beta, \text{PPII}$) + 6-DOF simplex** | **Prospective $r=0.524\text{–}0.592$, $\text{MAE}=0.94\text{–}1.38\text{ kcal/mol}$** | **$1.6\text{–}9.6\text{ s}$ (20-core CPU)** | **⚠️ Auxiliary MPI filter (`AUC=0.581–0.660`)** |
 
 ---
 
-## 6. In Silico Alanine Scanning / Hotspot Recovery
+## 5. Multi-Target CAPRI Pose Recovery ($N=52$ & 7-Fold Rigid-Vina Test)
 
-| PDB ID | Target Receptor | Peptide Sequence | Experimentally Validated Key Hotspots | AMP-Screen In Silico Alanine Scan Prediction | Predicted $\Delta\text{HADDOCK}$ Drop | Predicted $\Delta\text{BSA}$ Loss | Recovery Status |
-| :---: | :--- | :--- | :--- | :--- | :---: | :---: | :---: |
-| **1DKX** | DnaK Chaperone | `NRLLLTG` (7 aa) | **Leu4** (central hydrophobic arch; Zhu 1996) | **Leu4** ranked `#1` Critical Hotspot | $+6.82\text{ kcal/mol}$ | $-83.2\text{ \AA}^2$ | **100% Recovered** |
-| **1CKA** | c-Crk N-SH3 | `PPPALPPKK` (9 aa) | **Pro6** (polyproline-II anchor; Wu 1995) | **Pro6** ranked `#1` Critical Hotspot | $+12.22\text{ kcal/mol}$ | $-95.4\text{ \AA}^2$ | **100% Recovered** |
-| **1YCR** | MDM2 Oncoprotein | `ETFSDLWKLLPEN` (13 aa) | **Trp23**, **Phe19** (p53 triad; Kussie 1996) | **Trp23** (`#1`), **Phe19** (`#2`), **Leu26** (`#3`) | $+9.07, +7.34\text{ kcal/mol}$ | $-156.8\text{ \AA}^2$ | **100% Recovered** |
-| **1AWR** | Cyclophilin A (CypA) | `HAGPIA` (6 aa) | **Pro4** (catalytic cis-trans pocket; Vajdos 1997) | **Pro4** ranked `#1` Anchor Residue | $+3.85\text{ kcal/mol}$ | $-61.0\text{ \AA}^2$ | **100% Recovered** |
+### Full $N=52$ External CAPRI Recovery (`scripts/benchmark_n52_docking_and_scoring.py`):
+Under official CAPRI criteria (`amp_screen/benchmark.py`: ordinal peptide sequence indexing when lengths match, residue–residue $<5.0\text{ \AA}$ heavy-atom $F_{\text{nat}}$, and interface-backbone Kabsch $I\text{-RMSD}$):
+- **De Novo `PeptideBuilder` Docking ($N=52$):** **38.5% ($20/52$) CAPRI Acceptable+** (`18` Acceptable `*`, `2` Medium `**`, `32` Incorrect), median $L\text{-RMSD}_{\text{bb}} = 9.53\text{ \AA}$ (mean $10.13\text{ \AA}$), median $I\text{-RMSD} = 3.35\text{ \AA}$ ($37/52 = 71.2\% \le 4.0\text{ \AA}$), median $F_{\text{nat}} = 8.3\%$ (mean $11.0\%$).
+- **Bound Crystal Redocking ($N=52$):** **40.4% ($21/52$) CAPRI Acceptable+** (`19` Acceptable `*`, `2` Medium `**`, `31` Incorrect), median $L\text{-RMSD}_{\text{bb}} = 10.32\text{ \AA}$ (mean $10.25\text{ \AA}$), median $I\text{-RMSD} = 3.46\text{ \AA}$ ($33/52 = 63.5\% \le 4.0\text{ \AA}$), median $F_{\text{nat}} = 7.4\%$ (mean $10.5\%$).
+
+### Live 7-Fold Comparison Against AutoDock Vina (Identical `PeptideBuilder` Conformers):
+Reproducible via `python scripts/reproduce_table3_capri.py` (outputs saved to `benchmarks/table3_live_capri_report.json`):
+
+| PDB (Fold, Sequence) | Method | $L\text{-RMSD}_{\text{bb}}$ | $I\text{-RMSD}$ | $F_{\text{nat}}$ | CAPRI Tier | Runtime (20-core CPU) |
+| :--- | :--- | :---: | :---: | :---: | :--- | :---: |
+| **1DKX** (`Hsp70`, `NRLLLTG`) | **AMP-Screen Native** | $11.05\text{ \AA}$ | $3.26\text{ \AA}$ | $26.2\%$ | **Acceptable (\*)** | **8.86 s** |
+| | AutoDock Vina (Rigid Conformer) | $11.98\text{ \AA}$ | $3.52\text{ \AA}$ | $26.2\%$ | Acceptable (\*) | 14.30 s |
+| **1AWR** (`CypA`, `HAGPIA`) | **AMP-Screen Native** | **$7.57\text{ \AA}$** | **$2.25\text{ \AA}$** | $16.7\%$ | **Acceptable (\*)** | **2.39 s** |
+| | AutoDock Vina (Rigid Conformer) | $8.97\text{ \AA}$ | $2.63\text{ \AA}$ | **$26.7\%$** | Acceptable (\*) | 17.72 s |
+| **1CKA** (`SH3`, `PPPALPPKK`) | AMP-Screen Native | $14.15\text{ \AA}$ | $6.17\text{ \AA}$ | $7.1\%$ | Incorrect | **1.94 s** |
+| | **AutoDock Vina (Rigid Conformer)** | **$4.48\text{ \AA}$** | **$1.73\text{ \AA}$** | **$57.1\%$** | **Medium (\*\*)** | 58.25 s |
+| **1YCR** (`MDM2`, `ETFSDLWKLLPEN`) | AMP-Screen Native | $11.51\text{ \AA}$ | $4.91\text{ \AA}$ | $12.5\%$ | Incorrect | **2.38 s** |
+| | AutoDock Vina (Rigid Conformer) | $14.32\text{ \AA}$ | $6.05\text{ \AA}$ | $10.4\%$ | Incorrect | 145.87 s |
+| **1BE9** (`PDZ`, `KQTSV`) | **AMP-Screen Native** | **$7.51\text{ \AA}$** | **$2.19\text{ \AA}$** | **$34.5\%$** | **Acceptable (\*)** | **1.83 s** |
+| | AutoDock Vina (Rigid Conformer) | $8.23\text{ \AA}$ | $2.32\text{ \AA}$ | $17.2\%$ | Acceptable (\*) | 20.62 s |
+| **1VJ6** (`PDZ`, `YLVTSV`) | AMP-Screen Native | $8.05\text{ \AA}$ | $2.53\text{ \AA}$ | $20.0\%$ | **Acceptable (\*)** | **1.55 s** |
+| | **AutoDock Vina (Rigid Conformer)** | **$6.93\text{ \AA}$** | **$2.17\text{ \AA}$** | $20.0\%$ | Acceptable (\*) | 31.20 s |
+| **1ER8** (`Protease`, `HPFHLLVY`) | AMP-Screen Native | $12.34\text{ \AA}$ | $3.21\text{ \AA}$ | $4.6\%$ | Incorrect | **9.55 s** |
+| | **AutoDock Vina (Rigid Conformer)** | **$10.38\text{ \AA}$** | **$2.68\text{ \AA}$** | **$15.4\%$** | **Acceptable (\*)** | 69.58 s |
+
+- Flexible AutoDock Vina (`Vina-Flex`) exceeded the `60 s` per-complex timeout on all `7/7` targets.
+- Rigid-conformer Vina achieves higher pose accuracy (`6/7` Acceptable+, mean `51.1 s`) than AMP-Screen (`4/7` Acceptable `*`, mean `4.07 s`), while AMP-Screen provides a ~12.5× runtime speedup on CPU. Top candidates can be refined with optional GPU AlphaFold-Multimer (`amp-screen alphafold`).
+
+---
+
+## 6. Mutational $\Delta\Delta G$ & Hotspot Validation (SKEMPI 2.0 + Alanine Scan)
+
+### Quantitative SKEMPI 2.0 Binary Complex Evaluation (`scripts/validate_optimize_hit_skempi.py`):
+Evaluated across all **$N=55$ single peptide-chain mutations** in 9 binary protein–peptide complexes (`1F47`, `1KNE`, `1SMF`, `3EQS`, `3EQY`, `3LNZ`, `3RF3`, `4J2L`, `5XCO`):
+- **All $N=55$ Mutations (Unrelaxed HADDOCK Physics, `0.15 * ΔHADDOCK`):** Spearman $\rho = \mathbf{0.705}$ ($p = 1.84 \times 10^{-9}$), directional sign accuracy $= \mathbf{80.0\%}$ (`44/55`). Linear Pearson $r = 0.016$ ($p = 0.909$) due to a single unrelaxed Ala$\to$Lys steric clash spike (`3RF3 AC8K`, $+357.95\text{ kcal/mol}$).
+- **Excluding the `3RF3 AC8K` Clash Outlier ($N=54$):** Pearson $r = \mathbf{0.776}$ ($p = 5.64 \times 10^{-12}$), Spearman $\rho = \mathbf{0.713}$ ($p = 1.46 \times 10^{-9}$), $\text{MAE} = 1.37\text{ kcal/mol}$, sign accuracy $= 79.6\%$.
+- **Alanine-Scanning Subset ($N=46$):** Pearson $r = \mathbf{0.768}$ ($p = 4.71 \times 10^{-10}$), Spearman $\rho = \mathbf{0.715}$ ($p = 2.45 \times 10^{-8}$), sign accuracy $= \mathbf{84.8\%}$.
+- **Zero-Training-PDB-Overlap Subset ($N=14$: `3EQS` + `1KNE`, Unrelaxed & MMFF94-Relaxed `30` steps):** Pearson $r = \mathbf{0.944}$ ($p = 3.9 \times 10^{-7}$), Spearman $\rho = \mathbf{0.561}$ ($p = 0.0369$), $\text{MAE} = 1.40\text{ kcal/mol}$.
+
+### Reference Qualitative Case Studies:
+| PDB ID | Target Receptor | Peptide Sequence | Literature Hotspot | Predicted `#1` Hotspot ($\Delta\text{HADDOCK}$) | $\Delta\text{BSA}$ |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **1DKX** | DnaK Chaperone | `NRLLLTG` (7 aa) | Leu4 (Zhu 1996) | **Leu4** ($+6.82\text{ kcal/mol}$) | $-83.2\text{ \AA}^2$ |
+| **1CKA** | c-Crk N-SH3 | `PPPALPPKK` (9 aa) | Pro6 (Wu 1995) | **Pro6** ($+12.22\text{ kcal/mol}$) | $-95.4\text{ \AA}^2$ |
+| **1YCR** | MDM2 Oncoprotein | `ETFSDLWKLLPEN` (13 aa) | Trp23, Phe19 (Kussie 1996) | **Trp23, Phe19, Leu26** ($+9.07, +7.34$) | $-156.8\text{ \AA}^2$ |
+| **1AWR** | Cyclophilin A | `HAGPIA` (6 aa) | Pro4 (Vajdos 1997) | **Pro4** ($+3.85\text{ kcal/mol}$) | $-61.0\text{ \AA}^2$ |
 
 ---
 
 ## 7. How to Reproduce All Benchmarks
 
-All benchmark complexes, reference PDBs, and evaluation scripts are shipped in this repository. Anyone can reproduce the entire benchmark suite with:
-
 ```bash
-# 1. Run the standardized 14-complex co-crystal benchmark suite:
+# 1. Standardized 14-complex co-crystal calibration check:
 python run_benchmarks.py
-# Or via CLI:
-amp-screen benchmark --run-all
 
-# 2. Run the external 52-complex prospective benchmark suite (0% PDB-ID overlap; N=22 <35% receptor identity):
+# 2. Prospective N=52 external crystal & de novo docking benchmark:
 python run_external_benchmark.py
-# Or via CLI:
-amp-screen benchmark --external
+PYTHONPATH=. python scripts/benchmark_n52_docking_and_scoring.py
 
-# 3. Run the peer-review verification suite (enrichment, baseline ablations, 3D subset ablation, homology audit):
-python scripts/reviewer_verification_suite.py
+# 3. Bootstrap CIs, component ablations, Steiger Z-tests, receptor-shuffle, scrambled decoys:
+PYTHONPATH=. python scripts/run_reviewer_controls.py
 
-# 4. Run the automated pytest suite (63 unit, integration, and benchmark tests):
-PYTHONPATH=. pytest tests/
+# 4. PRODIGY v2.5.1 baseline, receptor homology audit, and PDB date/time-split check:
+PYTHONPATH=. python scripts/run_prodigy_and_timesplit.py
 
-# 5. Run the 18-point physical, mathematical, and thermodynamic audit:
-python test_all_18_bugs.py
+# 5. Live 7-fold CAPRI vs AutoDock Vina (Rigid Conformer & Flexible):
+PYTHONPATH=. python scripts/reproduce_table3_capri.py
+
+# 6. SKEMPI 2.0 experimental mutational ddG validation (N=55 binary peptide mutations):
+PYTHONPATH=. python scripts/validate_optimize_hit_skempi.py
+
+# 7. Automated pytest suite:
+PYTHONPATH=. pytest tests/ -q
 ```
