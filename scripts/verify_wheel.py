@@ -85,7 +85,7 @@ assert Path(mani_path).exists(), f"Manifest path does not exist on disk: {mani_p
 
 # 2. Assert manifest integrity
 manifest_df = pd.read_csv(mani_path)
-assert len(manifest_df) == 1054, f"Expected 1054 rows in manifest, found {len(manifest_df)}"
+assert len(manifest_df) == 1451, f"Expected 1451 rows in manifest, found {len(manifest_df)}"
 assert "primary_citation_id" in manifest_df.columns, "primary_citation_id column missing from manifest!"
 assert "source_database" in manifest_df.columns, "source_database column missing from manifest!"
 assert "feature_derivation" in manifest_df.columns, "feature_derivation column missing from manifest!"

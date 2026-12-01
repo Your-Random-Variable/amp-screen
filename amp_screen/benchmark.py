@@ -117,25 +117,32 @@ def evaluate_docked_complex(
     R, t = kabsch_superposition(p_rec, q_rec)
     rec_rmsd = float(np.sqrt(np.mean(np.sum(((p_rec @ R.T + t) - q_rec) ** 2, axis=1))))
 
-    # 2. Extract Peptide Atoms and establish unambiguous correspondence
+    # 2. Extract Peptide Atoms and establish unambiguous residue-level correspondence
     docked_pep_atoms = extract_chain_atoms(st_docked, docked_pep_chain, backbone_only=False)
     ref_pep_atoms = extract_chain_atoms(st_ref, ref_pep_chain, backbone_only=False)
 
-    # Establish reference-to-docked atom map
-    common_pep_keys = set(docked_pep_atoms.keys()).intersection(ref_pep_atoms.keys())
-    ref_to_docked_pep_map = {}
+    docked_res_nums = sorted(list(set(k[0] for k in docked_pep_atoms.keys())))
+    ref_res_nums = sorted(list(set(k[0] for k in ref_pep_atoms.keys())))
 
-    if len(common_pep_keys) >= 4:
-        for k in common_pep_keys:
-            ref_to_docked_pep_map[k] = docked_pep_atoms[k]
+    # Establish reference-to-docked residue & atom correspondence:
+    # Only use raw residue numbers directly when the full residue-number lists match;
+    # otherwise map sequentially by ordinal position (prevents partial overlap shifts
+    # when PeptideBuilder numbers 1..L while crystal Chain B starts at e.g. 2..9 or -1..6).
+    ref_to_docked_res_map: Dict[int, int] = {}
+    ref_to_docked_pep_map: Dict[Tuple[int, str], np.ndarray] = {}
+
+    if docked_res_nums == ref_res_nums:
+        for r_num in ref_res_nums:
+            ref_to_docked_res_map[r_num] = r_num
+        for k, pos in docked_pep_atoms.items():
+            if k in ref_pep_atoms:
+                ref_to_docked_pep_map[k] = pos
     else:
-        # Sequential residue alignment fallback (handles 1-based vs crystal numbering)
-        docked_res_nums = sorted(list(set(k[0] for k in docked_pep_atoms.keys())))
-        ref_res_nums = sorted(list(set(k[0] for k in ref_pep_atoms.keys())))
         min_res = min(len(docked_res_nums), len(ref_res_nums))
         for i in range(min_res):
             d_r = docked_res_nums[i]
             r_r = ref_res_nums[i]
+            ref_to_docked_res_map[r_r] = d_r
             for (d_res, d_at), d_pos in docked_pep_atoms.items():
                 if d_res == d_r and (r_r, d_at) in ref_pep_atoms:
                     ref_to_docked_pep_map[(r_r, d_at)] = d_pos
@@ -153,7 +160,7 @@ def evaluate_docked_complex(
 
     p_pep_transformed = p_pep @ R.T + t
 
-    # Ligand RMSDs
+    # Ligand RMSDs (after receptor superposition)
     diff_all = p_pep_transformed - q_pep
     l_rmsd_all = float(np.sqrt(np.mean(np.sum(diff_all ** 2, axis=1))))
 
@@ -163,78 +170,94 @@ def evaluate_docked_complex(
     else:
         l_rmsd_bb = l_rmsd_all
 
-    # 3. Fraction of Native Contacts (F_nat)
-    # Find all native receptor-peptide atom contacts in reference structure within contact_cutoff
+    # 3. Fraction of Native Contacts (F_nat) — Official CAPRI / DockQ Standard
+    # Residue-residue contact: receptor residue r_res and peptide residue p_res are in
+    # contact if >= 1 heavy-atom pair between them has distance <= contact_cutoff (5.0 A).
+    # Reference: Mendez et al., Proteins 52:51-67 (2003); Basu & Wallner, PLoS One (2016).
     ref_rec_atoms = extract_chain_atoms(st_ref, ref_rec_chain, backbone_only=False)
-    native_pairs = set()
+    docked_rec_atoms_all = extract_chain_atoms(st_docked, docked_rec_chain, backbone_only=False)
 
-    for r_k, r_coord in ref_rec_atoms.items():
-        for p_k, p_coord in ref_pep_atoms.items():
-            if np.linalg.norm(r_coord - p_coord) <= contact_cutoff:
-                native_pairs.add((r_k, p_k))
+    ref_rec_by_res: Dict[int, List[np.ndarray]] = {}
+    for (r_res, _), coord in ref_rec_atoms.items():
+        ref_rec_by_res.setdefault(r_res, []).append(coord)
+    ref_pep_by_res: Dict[int, List[np.ndarray]] = {}
+    for (p_res, _), coord in ref_pep_atoms.items():
+        ref_pep_by_res.setdefault(p_res, []).append(coord)
+
+    dock_rec_by_res: Dict[int, List[np.ndarray]] = {}
+    for (r_res, _), coord in docked_rec_atoms_all.items():
+        dock_rec_by_res.setdefault(r_res, []).append(coord)
+    dock_pep_by_res: Dict[int, List[np.ndarray]] = {}
+    for (p_res, _), coord in docked_pep_atoms.items():
+        dock_pep_by_res.setdefault(p_res, []).append(coord)
+
+    native_pairs = set()
+    for r_res, r_pts in ref_rec_by_res.items():
+        r_arr = np.array(r_pts)
+        for p_res, p_pts in ref_pep_by_res.items():
+            p_arr = np.array(p_pts)
+            dists = np.linalg.norm(r_arr[:, None, :] - p_arr[None, :, :], axis=-1)
+            if float(np.min(dists)) <= contact_cutoff:
+                native_pairs.add((r_res, p_res))
 
     f_nat = 0.0
     if native_pairs:
         recovered = 0
-        for r_k, p_k in native_pairs:
-            # Check if contact is maintained in transformed docked complex
-            r_c = ref_rec_atoms.get(r_k)
-            p_c = ref_to_docked_pep_map.get(p_k)
-            if r_c is not None and p_c is not None:
-                p_c_trans = p_c @ R.T + t
-                if np.linalg.norm(r_c - p_c_trans) <= contact_cutoff:
+        for r_res, p_res in native_pairs:
+            d_p_res = ref_to_docked_res_map.get(p_res)
+            r_pts = dock_rec_by_res.get(r_res)
+            p_pts = dock_pep_by_res.get(d_p_res) if d_p_res is not None else None
+            if r_pts and p_pts:
+                r_arr = np.array(r_pts)
+                p_arr = np.array(p_pts)
+                dists = np.linalg.norm(r_arr[:, None, :] - p_arr[None, :, :], axis=-1)
+                if float(np.min(dists)) <= contact_cutoff:
                     recovered += 1
         f_nat = float(recovered / len(native_pairs))
 
-    # 4. Interface RMSD (I-RMSD)
-    # Definition (CAPRI standard): RMSD of backbone atoms (N, CA, C, O) of
-    # interface residues from BOTH receptor AND peptide after superimposing receptors.
-    # Interface = any residue with ≥1 heavy atom within 10 Å of any atom in the partner.
-    # Reference: Mendez et al., Proteins 52:51-67 (2003).
-    ref_rec_atoms_all = extract_chain_atoms(st_ref, ref_rec_chain, backbone_only=False)
-    docked_rec_atoms_all = extract_chain_atoms(st_docked, docked_rec_chain, backbone_only=False)
+    # 4. Interface RMSD (I-RMSD) — Official CAPRI Standard
+    # RMSD of backbone atoms (N, CA, C, O) of interface residues from BOTH receptor AND
+    # peptide after directly superimposing the interface backbones (Mendez et al., 2003).
+    # Interface = any residue in reference with >= 1 heavy atom within 10 A of partner.
+    ref_rec_atoms_all = ref_rec_atoms
 
-    # Identify interface residue numbers in reference (receptor side: within 10Å of peptide)
     ref_rec_interface_res = set()
     ref_pep_q = np.array(list(ref_pep_atoms.values()))
-    for (rnum, aname), r_coord in ref_rec_atoms_all.items():
+    for (rnum, _), r_coord in ref_rec_atoms_all.items():
         if ref_pep_q.size > 0:
-            min_d = float(np.min(np.linalg.norm(ref_pep_q - r_coord, axis=1)))
-            if min_d <= 10.0:
+            if float(np.min(np.linalg.norm(ref_pep_q - r_coord, axis=1))) <= 10.0:
                 ref_rec_interface_res.add(rnum)
 
-    # Identify interface residue numbers in reference (peptide side: within 10Å of receptor)
     ref_pep_interface_res = set()
     ref_rec_q = np.array(list(ref_rec_atoms_all.values()))
-    for (pnum, aname), p_coord in ref_pep_atoms.items():
+    for (pnum, _), p_coord in ref_pep_atoms.items():
         if ref_rec_q.size > 0:
-            min_d = float(np.min(np.linalg.norm(ref_rec_q - p_coord, axis=1)))
-            if min_d <= 10.0:
+            if float(np.min(np.linalg.norm(ref_rec_q - p_coord, axis=1))) <= 10.0:
                 ref_pep_interface_res.add(pnum)
 
-    # Collect backbone atom pairs (ref vs docked, transformed) for interface residues
     bb_names = {"N", "CA", "C", "O"}
     irmsd_pts_ref = []
     irmsd_pts_docked = []
 
-    # Receptor interface backbone atoms
     for (rnum, aname), ref_coord in ref_rec_atoms_all.items():
         if rnum in ref_rec_interface_res and aname in bb_names:
             docked_coord = docked_rec_atoms_all.get((rnum, aname))
             if docked_coord is not None:
                 irmsd_pts_ref.append(ref_coord)
-                irmsd_pts_docked.append(docked_coord @ R.T + t)   # apply receptor superposition
+                irmsd_pts_docked.append(docked_coord)
 
-    # Peptide interface backbone atoms
     for (pnum, aname), ref_coord in ref_pep_atoms.items():
         if pnum in ref_pep_interface_res and aname in bb_names:
             docked_coord = ref_to_docked_pep_map.get((pnum, aname))
             if docked_coord is not None:
                 irmsd_pts_ref.append(ref_coord)
-                irmsd_pts_docked.append(docked_coord @ R.T + t)   # apply receptor superposition
+                irmsd_pts_docked.append(docked_coord)
 
     if len(irmsd_pts_ref) >= 3:
-        diff_ir = np.array(irmsd_pts_docked) - np.array(irmsd_pts_ref)
+        p_if = np.array(irmsd_pts_docked)
+        q_if = np.array(irmsd_pts_ref)
+        R_if, t_if = kabsch_superposition(p_if, q_if)
+        diff_ir = (p_if @ R_if.T + t_if) - q_if
         i_rmsd = float(np.sqrt(np.mean(np.sum(diff_ir ** 2, axis=1))))
     else:
         i_rmsd = l_rmsd_bb

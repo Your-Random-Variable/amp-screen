@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%20%7C%203.10%20%7C%203.11-blue?logo=python" alt="Python Version">
-  <img src="https://img.shields.io/badge/Version-1.12.4-brightgreen" alt="Version 1.12.4">
+  <img src="https://img.shields.io/badge/Version-1.13.0-brightgreen" alt="Version 1.13.0">
   <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT">
   <img src="https://img.shields.io/badge/Docking-Native%203D%20Geometric%20Surface%20Docking-blueviolet" alt="Native 3D Geometric Docking">
   <img src="https://img.shields.io/badge/Deep%20Learning-PyTorch%20Tabular%20ResNet-darkblue" alt="PyTorch Tabular ResNet">
@@ -11,7 +11,7 @@
 </p>
 
 **AMP-Screen** (`amp-screen` / `af-amp-screen`) is a high-throughput, physics-grounded computational framework for peptide virtual screening, protein-peptide interaction modeling, and rational lead optimization:
-1. **AlphaFold Suite (`amp-screen alphafold`)**: Full integration with the AlphaFold ecosystem—automatic AlphaFold Database (AFDB) receptor fetching via UniProt IDs, AlphaFold-Multimer / AlphaFold 3 input preparation, and co-complex evaluation (interface pLDDT, HADDOCK force fields, 96D ML calibrated binding affinity, and toxicity triage).
+1. **AlphaFold Suite (`amp-screen alphafold`)**: Full integration with the AlphaFold ecosystem—automatic AlphaFold Database (AFDB) receptor fetching via UniProt IDs, AlphaFold-Multimer / AlphaFold 3 input preparation, and co-complex evaluation (interface pLDDT, HADDOCK force fields, Dual-Tower ESM-2 + Physics calibrated binding affinity, and toxicity triage).
 2. **Membrane Mode (`amp-screen membrane`)**: Ultra-fast sequence-first peptide membrane biophysical profiling leveraging **Wimley-White interfacial thermodynamics** ($\Delta G_{\text{w}\to\text{if}}$, $\Delta G_{\text{w}\to\text{oct}}$, Eisenberg amphipathic moments $\mu_H$, Membrane Permeabilization Index MPI, and in silico therapeutic index)—screening **>100,000 peptides/hour** with pure biophysics (no external model weights required).
 3. **Target Mode (`amp-screen target` / `run`)**: Pure **Native 3D Geometric Surface Docking Engine** operating 100% in Cartesian coordinates ($\text{\AA}$) via Gemmi & NumPy—eliminating AutoDock Vina, PDBQT conversions, and Meeko runtime requirements from core docking. Integrates longitudinal pocket cleft alignment, continuous soft-core Lennard-Jones, distance-dependent Coulomb electrostatics, downhill simplex interface refinement, and **HADDOCK 2.4 explicit physics**.
 5. **Prospective Blind & Wet-Lab Calibrated Affinity Engine**: **ESM-2 Dual-Tower + Physics Ensemble** combining PCA-16 receptor/peptide protein language model representations (`facebook/esm2_t6_8M_UR50D`, fit strictly inside CV folds), 37D Sequence Biophysics, 2D cyclic/covalent topology flags (`109` cyclic, `39` covalent-contact), an expanded Verified-3D (`N=744`) structural tower, Nested 5×4 `GroupKFold` Positive Ridge meta-learner (`5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET`), and calibrated HADDOCK physics blend (`w=0.25`) trained on **1,451 complexes across 283 receptor families** (`CV r = 0.5165`, `MAE = 1.01 kcal/mol`) and evaluated across four external cohorts:
@@ -26,7 +26,7 @@
 
 ## 🚀 Why AMP-Screen?
 
-| Metric / Feature | Traditional Peptide Docking (Rosetta FlexPepDock, CrankPep, HADDOCK Web) | Standard Small-Molecule Docking (Vina, Glide, AutoDock 4) | **AMP-Screen (v1.12.4)** |
+| Metric / Feature | Traditional Peptide Docking (Rosetta FlexPepDock, CrankPep, HADDOCK Web) | Standard Small-Molecule Docking (Vina, Glide, AutoDock 4) | **AMP-Screen (v1.13.0)** |
 | :--- | :--- | :--- | :--- |
 | **Sequence AMP Screening** | Not supported | Not supported | **>100,000 peptides / hour (Wimley-White + DeepSTAMP)** |
 | **Target Docking Speed** | 15–120 minutes / peptide | 1–5 minutes | **2–5 seconds / peptide (100% Native Cartesian PDB)** |
@@ -67,13 +67,13 @@ Peptide Library (FASTA / PDBs) ──► Target Protein (PDB / RCSB ID, with --r
                                      │ (Top Candidate Modes)
                                      ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ STAGE 3: Multi-Mode HADDOCK Physics & 96D ML Ensemble Consensus        │
+│ STAGE 3: Multi-Mode HADDOCK Physics & Dual-Tower ESM-2 Ensemble        │
 │ • Multi-Mode Pose Rescoring (--rescore-modes 5): evaluates modes M1..M5│
 │ • United-atom charge model (cationic AMPs strictly positive formal Z)  │
 │ • Continuous electrostatics (9–12 Å canonical C2 quintic switch)       │
 │ • Lennard-Jones 12-6 with steep repulsive wall (+500 kcal/mol clash)   │
 │ • Shrake–Rupley buried surface area (BSA) & Eisenberg desolvation      │
-│ • 96D ML physical chemistry ensemble & calibrated solution Kd ranking  │
+│ • Dual-Tower ESM-2 + 96D physical-chemistry ensemble & calibrated solution Kd ranking  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -197,11 +197,11 @@ To strictly test **out-of-distribution, blind generalization** on protein-peptid
 
 To understand how AMP-Screen compares against the latest published protein-peptide (PP) docking literature (e.g. **PepPCBench** *J. Chem. Inf. Model.* 2025, **AutoDock CrankPep** *J. Chem. Theory Comput.* 2020, **Rosetta FlexPepDock** *PLoS ONE* 2011, and **AlphaFold-Multimer / AlphaFold 3** *Nature* 2024):
 
-| Feature / Criterion | AutoDock CrankPep (ADCP) | Rosetta FlexPepDock | AlphaFold-Multimer / AF3 (PepPCBench 2025) | **AMP-Screen (v1.12.4)** |
+| Feature / Criterion | AutoDock CrankPep (ADCP) | Rosetta FlexPepDock | AlphaFold-Multimer / AF3 (PepPCBench 2025) | **AMP-Screen (v1.13.0)** |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Method** | Rigid-body fragment assembly + Monte Carlo | High-resolution Monte Carlo + all-atom minimization | End-to-end deep learning (Evoformer / Diffusion) | Conformational priors + Native 3D Geometric Docking + HADDOCK Physics + 96D ML Ensemble |
+| **Primary Method** | Rigid-body fragment assembly + Monte Carlo | High-resolution Monte Carlo + all-atom minimization | End-to-end deep learning (Evoformer / Diffusion) | Conformational priors + Native 3D Geometric Docking + HADDOCK Physics + Dual-Tower ESM-2 Ensemble |
 | **Typical Pose Accuracy ($L$-RMSD)** | $2.0 - 4.5\text{ \AA}$ (blind pocket) | $1.0 - 2.5\text{ \AA}$ (requires initial pose) | **$1.0 - 1.8\text{ \AA}$** (state-of-the-art folding) | $1.5 - 3.2\text{ \AA}$ (with native geometric cleft alignment) |
-| **Binding Affinity Output ($\Delta G$ / $K_d$)** | Empirical contact score only (no solution $\Delta G$) | Rosetta Energy Units (REU, gas/solvent empirical) | **None** (outputs $\text{pLDDT}$ & $\text{ipTM}$ confidence, not $\Delta G$ or $K_d$) | **Calibrated solution $\Delta G$ & $K_d$** (Physical & 96D ML Ensemble) |
+| **Binding Affinity Output ($\Delta G$ / $K_d$)** | Empirical contact score only (no solution $\Delta G$) | Rosetta Energy Units (REU, gas/solvent empirical) | **None** (outputs $\text{pLDDT}$ & $\text{ipTM}$ confidence, not $\Delta G$ or $K_d$) | **Calibrated solution $\Delta G$ & $K_d$** (Dual-Tower ESM-2 + HADDOCK Physics Ensemble) |
 | **Compute Time per Peptide** | 15–60 minutes | 30–120 minutes | 5–15 minutes (multi-GPU) | **2–5 seconds (Pure CPU)** |
 | **Virtual Screening Throughput** | ~50 peptides / day | ~20 peptides / day | ~100–200 / day (requires GPU cluster) | **~10,000+ / day (CPU workstation)** |
 | **Antimicrobial Membrane Mode** | Not supported | Not supported | Not supported | **>100,000 peptides / hour (Wimley-White + DeepSTAMP)** |
@@ -530,7 +530,7 @@ amp-screen alphafold prep \
 - Creates **AlphaFold 3 JSON** ready for direct upload to [alphafoldserver.com](https://alphafoldserver.com).
 
 #### Step 3: Evaluate & Triage Co-Complex Structures
-Score co-folded AlphaFold-Multimer / AF3 complex PDB models with HADDOCK explicit physics, 96D ML calibrated binding affinity, and peptide safety profiling:
+Score co-folded AlphaFold-Multimer / AF3 complex PDB models with HADDOCK explicit physics, Dual-Tower ESM-2 + Physics calibrated binding affinity, and peptide safety profiling:
 ```bash
 amp-screen alphafold score \
   --complex-pdb complex_Design_B.pdb \
@@ -539,7 +539,7 @@ amp-screen alphafold score \
 ```
 - **Interface pLDDT & Confidence:** Extracts residue pLDDT at the binding interface ($\le 5\ \text{\AA}$).
 - **HADDOCK Force-Field Physics:** $E_{\text{vdw}}$, $E_{\text{elec}}$, $E_{\text{desolv}}$, buried surface area (BSA), and steric clash detection.
-- **96D Calibrated ML Affinity:** Predicts solution $K_d$ and thermodynamic $\Delta G$ using the validated multi-model ensemble.
+- **Dual-Tower ESM-2 + Physics Calibrated Affinity:** Predicts solution $K_d$ and thermodynamic $\Delta G$ using the validated multi-model ensemble.
 - **Toxicity & Hemolysis Profiling:** Net charge at physiological pH 7.4, Eisenberg hydrophobic moment ($\mu_H$), mean hydrophobicity, hemolysis risk, and polycationic cytotoxic hazard ($> +7.0$).
 - **Executive Decision Triage:**
   - `🟢 RECOMMENDED LEAD` (High confidence, potent $K_d < 300\ \text{nM}$, 0 clashes, safe charge & low hemolysis)
@@ -632,7 +632,7 @@ If you use **AMP-Screen** in your research, please cite:
   author = {Singh, Ankur},
   title = {AMP-Screen: High-Throughput AlphaFold & Biophysics-Grounded Protein-Peptide Virtual Screening, 7-Ray PSP Multi-Pocket Blind Docking, Physics Engine, & In Silico Lead Optimizer},
   url = {https://github.com/Your-Random-Variable/amp-screen},
-  version = {1.12.4},
+  version = {1.13.0},
   year = {2026}
 }
 ```

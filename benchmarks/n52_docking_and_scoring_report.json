@@ -1,35 +1,38 @@
 {
   "capri_denovo": {
     "n": 52,
-    "median_l_rmsd_bb": 9.34,
-    "mean_l_rmsd_bb": 10.21,
-    "median_i_rmsd": 3.48,
-    "mean_i_rmsd": 3.95,
-    "median_f_nat_pct": 1.7,
-    "mean_f_nat_pct": 2.1,
-    "i_rmsd_lt_4_count": 34,
-    "acceptable_or_better": 1,
-    "acceptable_or_better_pct": 1.9,
-    "medium_or_better": 0,
+    "median_l_rmsd_bb": 9.53,
+    "mean_l_rmsd_bb": 10.13,
+    "median_i_rmsd": 3.35,
+    "mean_i_rmsd": 3.84,
+    "median_f_nat_pct": 8.3,
+    "mean_f_nat_pct": 11.0,
+    "i_rmsd_lt_4_count": 37,
+    "acceptable_or_better": 20,
+    "acceptable_or_better_pct": 38.5,
+    "medium_or_better": 2,
     "tiers": {
-      "Incorrect": 51,
-      "Acceptable (*)": 1
+      "Incorrect": 32,
+      "Acceptable (*)": 18,
+      "Medium (**)": 2
     }
   },
   "capri_bound": {
     "n": 52,
     "median_l_rmsd_bb": 10.32,
     "mean_l_rmsd_bb": 10.25,
-    "median_i_rmsd": 3.64,
-    "mean_i_rmsd": 4.22,
-    "median_f_nat_pct": 1.2,
-    "mean_f_nat_pct": 1.5,
+    "median_i_rmsd": 3.46,
+    "mean_i_rmsd": 3.91,
+    "median_f_nat_pct": 7.4,
+    "mean_f_nat_pct": 10.5,
     "i_rmsd_lt_4_count": 33,
-    "acceptable_or_better": 0,
-    "acceptable_or_better_pct": 0.0,
-    "medium_or_better": 0,
+    "acceptable_or_better": 21,
+    "acceptable_or_better_pct": 40.4,
+    "medium_or_better": 2,
     "tiers": {
-      "Incorrect": 52
+      "Incorrect": 31,
+      "Acceptable (*)": 19,
+      "Medium (**)": 2
     }
   },
   "scoring": {

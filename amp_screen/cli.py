@@ -244,7 +244,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
         blind_k = 5
 
     # 1. External tools verification
-    obabel_bin = args.obabel_bin or which_tool("obabel")
+    import shutil as _shutil; obabel_bin = args.obabel_bin or _shutil.which("obabel") or "obabel"
 
     print("\n" + "="*80)
     print("      AF-AMP-SCREEN: High-Throughput Protein-Peptide Virtual Screening & AlphaFold Suite")

@@ -5,6 +5,17 @@ All notable changes to **AMP-Screen** (`amp-screen` / `af-amp-screen`) will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0] - 2026-11-30
+### Added
+- **Dual-Tower ESM-2 + Verified-3D + Physics Meta-Ensemble (`N=1,451`, 283 Receptor Families)**: Expanded curated training corpus to 1,451 protein–peptide complexes (`N=744` verified heteromeric 3D co-crystals, 109 cyclic, 39 covalent) with fold-isolated `facebook/esm2_t6_8M_UR50D` PCA(16) peptide/receptor embeddings and cyclic/covalent topology flags (`r = 0.5165`, `MAE = 1.01 kcal/mol` under nested 5×4 `GroupKFold`).
+- **End-to-End *De Novo* Sequence-to-Docked External Benchmark (`N=52`)**: Added `scripts/benchmark_n52_docking_and_scoring.py` evaluating full 1D sequence -> `PeptideBuilder` -> native 3D docking -> Dual-Tower scoring (`r = 0.592`, `ROC-AUC = 0.837` overall; `r = 0.561`, `MAE = 0.94 kcal/mol`, `ROC-AUC = 0.900` on Cohort 4 `<35%` receptor-identity targets).
+
+### Fixed
+- **Official CAPRI / DockQ Pose-Recovery Evaluator (`amp_screen/benchmark.py`)**: Fixed ordinal sequence residue correspondence on non-`1..L` crystal chains, implemented official CAPRI residue–residue native contacts (`<= 5.0 Å`), and direct interface-backbone Kabsch superposition (`38.5% [20/52]` CAPRI Acceptable+ and `71.2% [37/52]` `I-RMSD <= 4.0 Å` across `N=52` *de novo* docked complexes).
+- **Pure-Python CLI & Packaging Dependencies**: Made system `obabel` binary optional during native geometric docking (`amp-screen run`), added `transformers>=4.35.0` to package metadata, and updated `scripts/verify_wheel.py` for the 1,451-row provenance manifest.
+
+---
+
 ## [1.12.4] - 2026-11-17
 ### Added
 - **Enriched Row-Level Primary Literature Citations**: Queried the RCSB PDB GraphQL API (`https://data.rcsb.org/graphql`) across all 1,054 training complexes to populate row-level primary citations in `amp_screen/data/pdbbind_peptide_affinity_dataset.csv` and `amp_screen/data/training_set_source_manifest.csv`, replacing accession-code placeholders with 933 verified publication DOIs (`doi:...`), 957 PubMed IDs (`PMID:...`), primary article titles, journal abbreviations, and publication years.

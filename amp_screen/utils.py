@@ -160,7 +160,7 @@ def get_default_model_path() -> Optional[Path]:
 
 def get_default_dataset_path() -> Optional[Path]:
     """
-    Locates the 1,054 complex PDBbind affinity dataset CSV.
+    Locates the 1,451 complex PDBbind affinity dataset CSV.
     Checks package data directory first (for installed wheels), then parent repo data directory.
     """
     pkg_csv = Path(__file__).resolve().parent / "data" / "pdbbind_peptide_affinity_dataset.csv"
@@ -184,7 +184,7 @@ def get_default_dataset_path() -> Optional[Path]:
 
 def get_default_manifest_path() -> Optional[Path]:
     """
-    Locates the 1,054 complex source manifest CSV with row-level provenance and citations.
+    Locates the 1,451 complex source manifest CSV with row-level provenance and citations.
     Checks package data directory first (for installed wheels), then parent repo data directory.
     """
     pkg_manifest = Path(__file__).resolve().parent / "data" / "training_set_source_manifest.csv"

@@ -49,5 +49,31 @@ class TestBenchmark(unittest.TestCase):
             self.assertIn("phys_delta_g", df.columns)
             self.assertIn("exp_delta_g", df.columns)
 
+
+    def test_shifted_peptide_numbering_capri(self):
+        """Verifies ordinal residue correspondence when docked peptide is numbered 1..L while crystal starts at e.g. 5."""
+        import gemmi
+        pdb_path = Path("benchmarks/1awr.pdb")
+        if pdb_path.exists():
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                shifted_ref = Path(tmp_dir) / "1awr_shifted_ref.pdb"
+                st = gemmi.read_structure(str(pdb_path))
+                for ch in st[0]:
+                    if ch.name == "B":
+                        for idx, res in enumerate(ch, start=5):
+                            res.seqid.num = idx
+                st.write_pdb(str(shifted_ref))
+                metrics = evaluate_docked_complex(
+                    docked_pdb=pdb_path,
+                    reference_pdb=shifted_ref,
+                    docked_rec_chain="A",
+                    docked_pep_chain="B",
+                    ref_rec_chain="A",
+                    ref_pep_chain="B",
+                )
+                self.assertLess(metrics["l_rmsd_backbone"], 1e-3)
+                self.assertEqual(metrics["f_nat_percent"], 100.0)
+                self.assertEqual(metrics["capri_quality"], "High (***)")
+
 if __name__ == "__main__":
     unittest.main()
