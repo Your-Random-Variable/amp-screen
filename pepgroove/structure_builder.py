@@ -67,6 +67,10 @@ def predict_secondary_structure_propensity(sequence: str) -> str:
     if sheet_score > helix_score and (sheet_score / len(seq)) >= 0.40:
         return "sheet"
 
+    # Internal Proline disrupts alpha-helical backbone H-bonding when sheet residues compete
+    if "P" in seq[1:] and sheet_score >= helix_score and (sheet_score / len(seq)) >= 0.30:
+        return "extended"
+
     return "helix"
 
 

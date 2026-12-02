@@ -131,6 +131,12 @@ def main():
                 hit_meta={"sequence": seq},
             )
 
+            # Crystal pose live scoring with active v1.15 model
+            score_crys = scorer.score_complex(
+                complex_pdb=ref_pdb,
+                hit_meta={"sequence": seq},
+            )
+
             # Mode B: Bound crystal backbone redocking
             res_bd = dock_single_peptide_geometric(
                 pep_id=f"{pid}_bound",
@@ -159,13 +165,15 @@ def main():
                 "length": len(seq),
                 "prior_conf": conf,
                 "exp_delta_g": float(row["exp_delta_g"]),
-                "crystal_ml_delta_g": float(row["ml_delta_g"]),
+                "crystal_ml_delta_g": float(score_crys["ml_delta_g"]),
+                "crystal_binder_prob": float(score_crys.get("binder_probability", 0.5)),
                 "denovo_l_rmsd_bb": float(capri_dn["l_rmsd_backbone"]),
                 "denovo_i_rmsd": float(capri_dn["i_rmsd"]),
                 "denovo_f_nat": float(capri_dn["f_nat"]),
                 "denovo_dockq": float(capri_dn["dockq"]),
                 "denovo_capri": str(capri_dn["capri_quality"]),
                 "denovo_ml_delta_g": float(score_dn["ml_delta_g"]),
+                "denovo_binder_prob": float(score_dn.get("binder_probability", 0.5)),
                 "bound_l_rmsd_bb": float(capri_bd["l_rmsd_backbone"]),
                 "bound_i_rmsd": float(capri_bd["i_rmsd"]),
                 "bound_f_nat": float(capri_bd["f_nat"]),

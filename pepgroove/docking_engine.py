@@ -25,6 +25,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 from scipy.spatial import cKDTree
+from scipy.spatial.distance import cdist
 from scipy.spatial.transform import Rotation
 from scipy.optimize import minimize
 import gemmi
@@ -48,6 +49,7 @@ def extract_heavy_atoms_and_coords(st: gemmi.Structure, chain_id: Optional[str] 
     charges = []
     sigmas = []
     epsilons = []
+    elements = []
 
     if len(st) == 0:
         return {
@@ -55,7 +57,9 @@ def extract_heavy_atoms_and_coords(st: gemmi.Structure, chain_id: Optional[str] 
             "coords": np.empty((0, 3)),
             "charges": np.empty(0),
             "sigmas": np.empty(0),
-            "epsilons": np.empty(0)
+            "epsilons": np.empty(0),
+            "is_hydro": np.empty(0, dtype=bool),
+            "is_polar": np.empty(0, dtype=bool),
         }
 
     m = st[0]
@@ -70,18 +74,22 @@ def extract_heavy_atoms_and_coords(st: gemmi.Structure, chain_id: Optional[str] 
                         continue
                     atoms.append(a)
                     coords.append([a.pos.x, a.pos.y, a.pos.z])
+                    elements.append(el)
                     q = HEAVY_ATOM_CHARGES.get((res_name, a.name), HEAVY_ATOM_CHARGES.get(("ALL", a.name), 0.0))
                     charges.append(q)
                     sig, eps = VDW_PARAMS.get(el, (3.50, 0.066))
                     sigmas.append(sig)
                     epsilons.append(eps)
 
+    el_arr = np.asarray(elements)
     return {
         "atoms": atoms,
         "coords": np.array(coords, dtype=float) if coords else np.empty((0, 3)),
         "charges": np.array(charges, dtype=float) if charges else np.empty(0),
         "sigmas": np.array(sigmas, dtype=float) if sigmas else np.empty(0),
-        "epsilons": np.array(epsilons, dtype=float) if epsilons else np.empty(0)
+        "epsilons": np.array(epsilons, dtype=float) if epsilons else np.empty(0),
+        "is_hydro": np.isin(el_arr, ["C", "S"]) if elements else np.empty(0, dtype=bool),
+        "is_polar": np.isin(el_arr, ["N", "O"]) if elements else np.empty(0, dtype=bool),
     }
 
 
@@ -163,14 +171,15 @@ def dock_single_peptide_geometric(
     # Principal axes of pocket cleft via PCA
     p_cov = np.cov(pocket_coords.T) if len(pocket_coords) > 3 else np.eye(3)
     p_eigvals, p_eigvecs = np.linalg.eigh(p_cov)
-    v_long = p_eigvecs[:, 2] # longest cleft groove axis
+    v_long = p_eigvecs[:, 2]  # longest cleft groove axis
+    v_mid = p_eigvecs[:, 1]   # orthogonal in-plane groove axis
 
     # Peptide centering and principal length axis
     pep_com = np.mean(pep_coords, axis=0)
     pep_p0 = pep_coords - pep_com
     pep_cov = np.cov(pep_p0.T) if len(pep_p0) > 3 else np.eye(3)
     pep_eigvals, pep_eigvecs = np.linalg.eigh(pep_cov)
-    u_long = pep_eigvecs[:, 2] # longest peptide axis
+    u_long = pep_eigvecs[:, 2]  # longest peptide axis
 
     # Rotation aligning peptide long axis with pocket cleft
     def get_align_rot(u: np.ndarray, v: np.ndarray) -> np.ndarray:
@@ -182,8 +191,6 @@ def dock_single_peptide_geometric(
             dot_prod = np.dot(u_unit, v_unit)
             if dot_prod > 0:
                 return np.eye(3)
-            # Antiparallel case: rotate 180° around any perpendicular axis
-            # Pick a perpendicular to u_unit that is not degenerate
             perp = np.array([1.0, 0.0, 0.0]) if abs(u_unit[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
             perp_axis = np.cross(u_unit, perp)
             perp_axis /= np.linalg.norm(perp_axis)
@@ -192,85 +199,150 @@ def dock_single_peptide_geometric(
         angle = np.arccos(np.clip(np.dot(u_unit, v_unit), -1.0, 1.0))
         return Rotation.from_rotvec(axis * angle).as_matrix()
 
-    R_align_fwd = get_align_rot(u_long, v_long)
-    R_align_rev = get_align_rot(u_long, -v_long)
+    # Local receptor subset within pocket radius + peptide span for vectorized C-level distance evaluation
+    pep_half_span = float(np.max(np.linalg.norm(pep_p0, axis=1))) if len(pep_p0) > 0 else 12.0
+    sub_radius = max(28.0, pep_half_span + 16.0)
+    anchor_pt = pep_com if local_only else pocket_center
+    sub_idx = tree_rec.query_ball_point(anchor_pt, r=sub_radius)
+    if len(sub_idx) < 20:
+        sub_idx = list(range(len(rec_coords)))
+    sub_idx = np.asarray(sub_idx, dtype=int)
 
-    # Fast Physical Scoring Function (Continuous Soft-Core LJ + Coulomb + Contacts)
+    s_rc = rec_coords[sub_idx]
+    s_rq = rec["charges"][sub_idx]
+    s_rs = rec["sigmas"][sub_idx]
+    s_re = rec["epsilons"][sub_idx]
+    s_rh = rec["is_hydro"][sub_idx]
+    s_rp = rec["is_polar"][sub_idx]
+
+    p_q, p_s, p_e = pep["charges"], pep["sigmas"], pep["epsilons"]
+    p_h, p_p = pep["is_hydro"], pep["is_polar"]
+    hh_mask = p_h[:, None] & s_rh[None, :]
+    pp_mask = p_p[:, None] & s_rp[None, :]
+    sig_mat = 0.5 * (p_s[:, None] + s_rs[None, :])
+    eps_mat = np.sqrt(p_e[:, None] * s_re[None, :])
+    qq_mat = p_q[:, None] * s_rq[None, :]
+
+    # Vectorized Physical Scoring Function (Soft-Core LJ + Coulomb + H-bond + Hydrophobic Burial)
     def evaluate_pose(cand: np.ndarray) -> Tuple[float, int, int]:
-        dists, _ = tree_rec.query(cand, k=1)
-        clashes = int(np.sum(dists < 1.8))
-        contacts = int(np.sum((dists >= 1.8) & (dists <= 4.5)))
+        d = cdist(cand, s_rc)
+        dmin = d.min(axis=1)
+        pair_clashes = int(np.sum(d < 2.15))
+        atom_clashes = int(np.sum(dmin < 1.95))
+        contacts = int(np.sum((dmin >= 1.95) & (dmin <= 4.5)))
 
-        pairs = tree_rec.query_ball_point(cand, r=6.0)
+        m6 = d <= 6.0
+        if not np.any(m6):
+            return 500.0 + float(np.mean(dmin)), atom_clashes, 0
+
+        dij = d[m6]
+        sig_v = sig_mat[m6]
+        eps_v = eps_mat[m6]
+        qq_v = qq_mat[m6]
+
+        soft = dij < 2.25
         e_vdw = 0.0
+        if np.any(soft):
+            e_vdw += float(np.sum(15.0 * (2.25 - dij[soft])))
+        if np.any(~soft):
+            sr6 = (sig_v[~soft] / dij[~soft]) ** 6
+            e_vdw += float(np.sum(np.clip(4.0 * eps_v[~soft] * (sr6 * sr6 - sr6), -2.0, 20.0)))
+
         e_elec = 0.0
+        em = (~soft) & (np.abs(qq_v) > 1e-4)
+        if np.any(em):
+            e_elec = float(np.sum(np.clip((332.0637 * qq_v[em]) / (4.0 * dij[em] * dij[em]), -6.0, 6.0)))
 
-        for p_i, r_list in enumerate(pairs):
-            if not r_list:
-                continue
-            p_pos = cand[p_i]
-            p_q = pep["charges"][p_i]
-            p_sig = pep["sigmas"][p_i]
-            p_eps = pep["epsilons"][p_i]
+        hb_pairs = int(np.sum(pp_mask & (d >= 2.3) & (d <= 3.5)))
+        hc_pairs = int(np.sum(hh_mask & (d >= 2.8) & (d <= 4.6)))
+        drift = float(np.linalg.norm(np.mean(cand, axis=0) - anchor_pt))
 
-            for r_j in r_list:
-                r_pos = rec_coords[r_j]
-                r_q = rec["charges"][r_j]
-                r_sig = rec["sigmas"][r_j]
-                r_eps = rec["epsilons"][r_j]
+        score = (
+            0.38 * e_vdw
+            + 0.15 * e_elec
+            - 1.4 * hb_pairs
+            - 0.35 * hc_pairs
+            - 1.0 * contacts
+            + 18.0 * atom_clashes
+            + 7.5 * pair_clashes
+            + (0.15 * max(0.0, drift - 7.0) if not local_only else 0.0)
+        )
+        return float(score), atom_clashes, contacts
 
-                rij = np.linalg.norm(p_pos - r_pos)
-                sig_ij = 0.5 * (p_sig + r_sig)
-                eps_ij = np.sqrt(p_eps * r_eps)
-
-                if rij < 1.8:
-                    # Soft repulsive linear wall: relieves hard overlaps smoothly
-                    e_vdw += 15.0 * (1.8 - rij)
-                else:
-                    sr6 = (sig_ij / rij) ** 6
-                    sr12 = sr6 * sr6
-                    e_vdw += 4.0 * eps_ij * (sr12 - sr6)
-
-                # Coulomb with distance-dependent dielectric eps(r) = 4r
-                if abs(p_q * r_q) > 1e-4 and rij > 1.2:
-                    e_elec += (332.0637 * p_q * r_q) / (4.0 * rij * rij)
-
-        # Composite interaction score (kcal/mol proxy)
-        score = e_vdw + (0.2 * e_elec) - (contacts * 2.0) + (clashes * 35.0)
+    # Stage-2 Strictly Monotonic HADDOCK-Aligned Clash Relief & Scoring Potential
+    def evaluate_haddock_aligned(cand: np.ndarray) -> Tuple[float, int, int]:
+        d = cdist(cand, s_rc)
+        dmin = d.min(axis=1)
+        clashes = int(np.sum(d < 2.0))
+        contacts = int(np.sum((dmin >= 1.95) & (dmin <= 4.5)))
+        m8 = d <= 8.5
+        if not np.any(m8):
+            return 500.0 + float(np.mean(dmin)), clashes, 0
+        dij = np.maximum(d[m8], 1.0)
+        sig_v = sig_mat[m8]
+        eps_v = eps_mat[m8]
+        qq_v = qq_mat[m8]
+        sr6 = (sig_v / dij) ** 6
+        vdw_ij = np.clip(4.0 * eps_v * (sr6 * sr6 - sr6), -2.0, 500.0)
+        # Extra monotonic slope inside hard overlaps (< 2.0 A) so simplex always steps outward cleanly
+        e_vdw = float(np.sum(vdw_ij)) + float(np.sum(80.0 * np.maximum(0.0, 2.0 - d[m8])))
+        e_elec = 0.0
+        em = np.abs(qq_v) > 1e-4
+        if np.any(em):
+            e_elec = float(np.sum(np.clip((332.0637 * qq_v[em]) / (4.0 * dij[em] * dij[em]), -150.0, 150.0)))
+        hb_pairs = int(np.sum(pp_mask & (d >= 2.3) & (d <= 3.5)))
+        hc_pairs = int(np.sum(hh_mask & (d >= 2.8) & (d <= 4.6)))
+        drift = float(np.linalg.norm(np.mean(cand, axis=0) - anchor_pt))
+        score = (
+            0.35 * e_vdw
+            + 0.15 * e_elec
+            - 1.4 * hb_pairs
+            - 0.35 * hc_pairs
+            - 0.8 * contacts
+            + (0.3 * max(0.0, drift - 7.0) if not local_only else 0.0)
+        )
         return float(score), clashes, contacts
 
-    # 2. Geometric Surface Sampling (SO(3) Roll Angles x Outward Depths x Groove Shifts)
+    # 2. Geometric Surface Sampling (Multi-Axis SO(3) x Outward/Seated Depths x Lateral/Longitudinal Shifts)
     candidates = []
 
     if local_only:
-        # Refinement directly around initial docked conformer
         depth_offsets = [-0.5, 0.0, 0.5]
         roll_angles = [-0.15, 0.0, 0.15]
-        groove_shifts = [-0.5, 0.0, 0.5]
-        base_rotations = [np.eye(3)]
+        shift_pairs = [(0.0, 0.0), (-0.5, 0.0), (0.5, 0.0)]
+        base_rot_items = [(v_long, np.eye(3))]
     else:
-        # Cylindrical cross-sectional radius perpendicular to longest peptide length axis
         proj_long = pep_p0 @ u_long
         proj_perp = pep_p0 - np.outer(proj_long, u_long)
         perp_dists = np.linalg.norm(proj_perp, axis=1)
         pep_cyl_rad = float(np.percentile(perp_dists, 75)) if len(perp_dists) > 0 else 4.0
-        pep_cyl_rad = min(6.0, max(2.5, pep_cyl_rad))
-        min_depth = max(1.5, pep_cyl_rad - 1.5)
-        max_depth = pep_cyl_rad + 3.0
-        depth_offsets = np.linspace(min_depth, max_depth, num_depths)
-        roll_angles = np.linspace(0, 2 * np.pi, max(8, num_rotations // 2), endpoint=False)
-        groove_shifts = [-2.5, 0.0, 2.5]
-        base_rotations = [R_align_fwd, R_align_rev]
+        pep_cyl_rad = min(5.5, max(2.2, pep_cyl_rad))
+        min_depth = max(-1.0, pep_cyl_rad - 3.2)
+        max_depth = pep_cyl_rad + 2.0
+        depth_offsets = np.linspace(min_depth, max_depth, max(5, num_depths))
+        roll_angles = np.linspace(0, 2 * np.pi, max(9, num_rotations // 4), endpoint=False)
+        shift_pairs = [(-2.5, 0.0), (0.0, 0.0), (2.5, 0.0), (0.0, -2.0), (0.0, 2.0)]
 
-    for R_base in base_rotations:
+        diag1 = v_long + 0.7 * v_mid
+        diag1 /= np.linalg.norm(diag1) + 1e-12
+        diag2 = v_long - 0.7 * v_mid
+        diag2 /= np.linalg.norm(diag2) + 1e-12
+        axes = [v_long, -v_long, v_mid, -v_mid, diag1, -diag1, diag2, -diag2]
+        base_rot_items = [(ax, get_align_rot(u_long, ax)) for ax in axes]
+
+    for ax, R_base in base_rot_items:
         pep_base = pep_p0 @ R_base.T
+        perp_ax = np.cross(normal, ax)
+        pn = np.linalg.norm(perp_ax)
+        perp_ax = (perp_ax / pn) if pn > 1e-3 else v_mid
         for ang in roll_angles:
-            R_roll = Rotation.from_rotvec(v_long * ang).as_matrix()
+            R_roll = Rotation.from_rotvec(ax * ang).as_matrix()
             pep_rot = pep_base @ R_roll.T
+            R_tot = R_roll @ R_base
             for d_off in depth_offsets:
-                center_d = (pep_com if local_only else pocket_center) + (normal * d_off)
-                for s in groove_shifts:
-                    c_pos = center_d + (v_long * s)
+                center_d = anchor_pt + (normal * d_off)
+                for sl, sm in shift_pairs:
+                    c_pos = center_d + (ax * sl) + (perp_ax * sm)
                     cand_coords = pep_rot + c_pos
                     score, clashes, contacts = evaluate_pose(cand_coords)
                     candidates.append({
@@ -278,7 +350,7 @@ def dock_single_peptide_geometric(
                         "score": score,
                         "clashes": clashes,
                         "contacts": contacts,
-                        "rot": R_roll @ R_base,
+                        "rot": R_tot,
                         "trans": c_pos
                     })
 
@@ -288,11 +360,10 @@ def dock_single_peptide_geometric(
     top_modes = []
     seen_coords = []
 
-    for cand in candidates[:12]:
-        # Filter spatial redundancy (RMSD >= 2.0 A from already selected modes)
+    for cand in candidates[:60]:
         is_dup = False
         for sc in seen_coords:
-            if np.mean(np.linalg.norm(cand["coords"] - sc, axis=1)) < 2.0:
+            if np.mean(np.linalg.norm(cand["coords"] - sc, axis=1)) < 2.2:
                 is_dup = True
                 break
         if is_dup:
@@ -300,7 +371,6 @@ def dock_single_peptide_geometric(
 
         seen_coords.append(cand["coords"])
 
-        # Local 6-DOF minimization (3 rotation vector, 3 translation offset)
         c0 = cand["trans"].copy()
         R0 = cand["rot"].copy()
 
@@ -313,21 +383,46 @@ def dock_single_peptide_geometric(
             return sc
 
         init_params = np.zeros(6)
+        init_simp1 = np.vstack([
+            init_params,
+            np.diag([0.18, 0.18, 0.18, 0.70, 0.70, 0.70]),
+        ])
+        init_simp2 = np.vstack([
+            init_params,
+            np.diag([0.12, 0.12, 0.12, 0.80, 0.80, 0.80]),
+        ])
         try:
             res = minimize(
                 objective,
                 init_params,
                 method="Nelder-Mead",
-                options={"maxiter": 100 if local_only else 60, "adaptive": True}
+                options={"maxiter": 90 if local_only else 75, "adaptive": True, "initial_simplex": init_simp1}
             )
             best_rv = res.x[:3]
             best_tr = res.x[3:]
             best_R = Rotation.from_rotvec(best_rv).as_matrix() @ R0
             best_coords = pep_p0 @ best_R.T + (c0 + best_tr)
-            final_score, final_clashes, final_contacts = evaluate_pose(best_coords)
+
+            # Stage-2 clash-relief & HADDOCK-aligned polish (removes <2.2A VdW spikes)
+            p_c1 = np.mean(best_coords, axis=0)
+            p_p1 = best_coords - p_c1
+
+            def obj_polish(params):
+                Rl = Rotation.from_rotvec(params[:3]).as_matrix()
+                return evaluate_haddock_aligned(p_p1 @ Rl.T + (p_c1 + params[3:]))[0]
+
+            res2 = minimize(
+                obj_polish,
+                init_params,
+                method="Nelder-Mead",
+                options={"maxiter": 75, "adaptive": True, "initial_simplex": init_simp2}
+            )
+            R2 = Rotation.from_rotvec(res2.x[:3]).as_matrix()
+            best_coords = p_p1 @ R2.T + (p_c1 + res2.x[3:])
+            final_score, final_clashes, final_contacts = evaluate_haddock_aligned(best_coords)
         except Exception:
             best_coords = cand["coords"]
-            final_score, final_clashes, final_contacts = cand["score"], cand["clashes"], cand["contacts"]
+            final_score, final_clashes, final_contacts = evaluate_haddock_aligned(best_coords)
 
         top_modes.append({
             "coords": best_coords,
@@ -336,10 +431,11 @@ def dock_single_peptide_geometric(
             "contacts": final_contacts
         })
 
-        if len(top_modes) >= num_modes:
+        if len(top_modes) >= max(num_modes, 10):
             break
 
     top_modes.sort(key=lambda x: x["score"])
+    top_modes = top_modes[:num_modes]
 
     if not top_modes:
         logger.error(f"No viable docked poses found for {pep_id}")

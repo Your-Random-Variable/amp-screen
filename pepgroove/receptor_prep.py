@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import gemmi
 import numpy as np
+from scipy.ndimage import binary_dilation, label
 from scipy.spatial import cKDTree
 from sklearn.cluster import DBSCAN
 
@@ -77,6 +78,23 @@ def clean_receptor_pdb(
 
 
 HYDROPHOBIC_RESIDUES = {"ALA", "VAL", "LEU", "ILE", "MET", "PHE", "TRP", "PRO", "TYR"}
+AROMATIC_RESIDUES = {"PHE", "TRP", "TYR", "HIS"}
+
+_DIRS26 = np.array(
+    [
+        [dx, dy, dz] / np.linalg.norm([dx, dy, dz])
+        for dx in (-1, 0, 1)
+        for dy in (-1, 0, 1)
+        for dz in (-1, 0, 1)
+        if not (dx == 0 and dy == 0 and dz == 0)
+    ],
+    dtype=np.float32,
+)
+_PAIRS13 = [
+    (i, next(j for j in range(i + 1, 26) if float(np.dot(_DIRS26[i], _DIRS26[j])) < -0.99))
+    for i in range(26)
+    if not any(float(np.dot(_DIRS26[i], _DIRS26[k])) < -0.99 for k in range(i))
+]
 
 
 def detect_surface_cavities(
@@ -87,13 +105,15 @@ def detect_surface_cavities(
     min_pocket_distance: float = 8.0
 ) -> List[Dict[str, Any]]:
     """
-    Detects and profiles surface cavities and druggable binding pockets on a target receptor:
+    Detects and profiles solvent-exposed peptide-binding grooves and surface pockets:
     1. Extracts receptor heavy atoms and generates a 3D probe grid (1.8 Å spacing).
-    2. Identifies probe points in the solvent-accessible surface layer (2.5 Å <= d <= 6.2 Å).
-    3. Evaluates 7-ray Protein-Solvent-Protein (PSP / LIGSITE standard) directional enclosure.
-    4. Clusters enclosed cavity points using DBSCAN (eps=2.5 Å, min_samples=6) to identify discrete pockets.
-    5. Calculates cavity volume (Å³), mean enclosure depth, hydrophobic ratio, and 0-100 Druggability Score.
-    6. Filters for spatially distinct pockets (center distance >= min_pocket_distance) and ranks them.
+    2. Performs a 3D bounding-box exterior bulk-solvent flood-fill (d >= 2.1 Å) to
+       eliminate completely sealed internal voids that cannot bind an exogenous peptide.
+    3. Evaluates vectorized 26-ray (13-axis) LIGSITE directional concavity together with
+       unobstructed bulk-solvent mouth openness out to 12.2 Å.
+    4. Clusters concave surface voxels with DBSCAN and ranks grooves by volume,
+       concavity, hydrophobicity, aromatic hotspot density, and core-cleft centrality.
+    5. Filters for spatially distinct pockets (center distance >= min_pocket_distance).
     """
     pdb_path = Path(pdb_path)
     if not pdb_path.exists():
@@ -118,148 +138,142 @@ def detect_surface_cavities(
     if not coords:
         return []
 
-    prot_coords = np.array(coords)
+    prot_coords = np.array(coords, dtype=np.float32)
+    com = prot_coords.mean(axis=0)
+    rg = float(np.sqrt(np.mean(np.sum((prot_coords - com) ** 2, axis=1))))
     tree = cKDTree(prot_coords)
 
     spacing = 1.8
-    min_c = prot_coords.min(axis=0) - 1.5
-    max_c = prot_coords.max(axis=0) + 1.5
+    min_c = prot_coords.min(axis=0) - 3.6
+    max_c = prot_coords.max(axis=0) + 3.6
     gx = np.arange(min_c[0], max_c[0], spacing)
     gy = np.arange(min_c[1], max_c[1], spacing)
     gz = np.arange(min_c[2], max_c[2], spacing)
     grid_pts = np.stack(np.meshgrid(gx, gy, gz, indexing="ij"), axis=-1).reshape(-1, 3)
 
-    # 1. Distance filter: keep points in solvent-accessible surface layer
-    dists, _ = tree.query(grid_pts, k=1)
-    surf_mask = (dists >= 2.5) & (dists <= 6.2)
+    # 1. Distance filter + bulk-solvent exterior flood-fill (removes internal buried voids)
+    dists, _ = tree.query(grid_pts, k=1, workers=4)
+    d3 = dists.reshape(len(gx), len(gy), len(gz))
+    lbl, _ = label(d3 >= 2.1)
+    border_labels = set().union(
+        *[np.unique(sl) for sl in (lbl[0], lbl[-1], lbl[:, 0], lbl[:, -1], lbl[:, :, 0], lbl[:, :, -1])]
+    ) - {0}
+    exterior = binary_dilation(np.isin(lbl, list(border_labels)), iterations=1).ravel()
+    surf_mask = exterior & (dists >= 2.4) & (dists <= 6.2)
     surf_pts = grid_pts[surf_mask]
-    if len(surf_pts) == 0:
-        return []
-
-    # 2. 7-ray PSP (Protein-Solvent-Protein) directional concavity evaluation
-    sqrt3 = np.sqrt(3.0)
-    rays = np.array([
-        [1.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
-        [0.0, 0.0, 1.0],
-        [1.0 / sqrt3, 1.0 / sqrt3, 1.0 / sqrt3],
-        [1.0 / sqrt3, 1.0 / sqrt3, -1.0 / sqrt3],
-        [1.0 / sqrt3, -1.0 / sqrt3, 1.0 / sqrt3],
-        [-1.0 / sqrt3, 1.0 / sqrt3, 1.0 / sqrt3]
-    ])
-
-    nbrs_list = tree.query_ball_point(surf_pts, r=9.5)
-    cavity_mask = []
-    enclosure_scores = []
-
-    for pt, nbrs in zip(surf_pts, nbrs_list):
-        if len(nbrs) < 6:
-            cavity_mask.append(False)
-            enclosure_scores.append(0)
-            continue
-        disp = prot_coords[nbrs] - pt
-        d = np.linalg.norm(disp, axis=1)
-        valid = (d >= 2.2) & (d <= 9.5)
-        if not np.any(valid):
-            cavity_mask.append(False)
-            enclosure_scores.append(0)
-            continue
-        u = disp[valid] / d[valid, None]
-        projs = np.dot(u, rays.T)
-        pos = np.any(projs > 0.60, axis=0)
-        neg = np.any(projs < -0.60, axis=0)
-        psp = int(np.sum(pos & neg))
-        enclosure_scores.append(psp)
-        cavity_mask.append(psp >= 2)
-
-    cavity_mask = np.array(cavity_mask)
-    cav_pts = surf_pts[cavity_mask]
-    cav_enc = np.array(enclosure_scores)[cavity_mask]
-
-    # Graceful fallback if surface concavity is unusually shallow
-    if len(cav_pts) < min_points:
-        cavity_mask_fb = np.array([e >= 1 for e in enclosure_scores])
-        cav_pts = surf_pts[cavity_mask_fb]
-        cav_enc = np.array(enclosure_scores)[cavity_mask_fb]
-        if len(cav_pts) < min_points:
+    if len(surf_pts) < min_points:
+        surf_pts = grid_pts[(dists >= 2.5) & (dists <= 6.2)]
+        if len(surf_pts) == 0:
             return []
 
-    # 3. Cluster cavity points with DBSCAN
-    db = DBSCAN(eps=2.5, min_samples=6).fit(cav_pts)
-    labels = db.labels_
-    unique_labels = [l for l in set(labels) if l != -1]
-    if not unique_labels:
+    # 2. Vectorized 26-ray concavity (r <= 9.6 A) + solvent mouth openness (r <= 12.2 A)
+    ts = np.array([3.6, 5.6, 7.6, 9.6, 12.2], dtype=np.float32)
+    probes = surf_pts[:, None, None, :] + _DIRS26[None, :, None, :] * ts[None, None, :, None]
+    pdists, _ = tree.query(probes.reshape(-1, 3), k=1, workers=4)
+    pdists = pdists.reshape(len(surf_pts), 26, 5)
+    hit95 = np.any(pdists[:, :, :4] < 2.85, axis=2)
+    hit12 = np.any(pdists < 2.35, axis=2)
+    n_open = np.sum(~hit12, axis=1)
+    psp_13 = np.sum([hit95[:, i] & hit95[:, j] for i, j in _PAIRS13], axis=0)
+
+    def _cluster_tier(mask: np.ndarray, ms: int, min_pts: int, tier_bonus: float) -> List[Dict[str, Any]]:
+        c_sub = surf_pts[mask]
+        e_sub = psp_13[mask]
+        if len(c_sub) < min_pts:
+            return []
+        db = DBSCAN(eps=2.5, min_samples=ms).fit(c_sub)
+        out = []
+        for l in set(db.labels_):
+            if l == -1:
+                continue
+            ix = np.where(db.labels_ == l)[0]
+            if len(ix) < min_pts:
+                continue
+            c_pts = c_sub[ix]
+            vol = len(c_pts) * (spacing ** 3)
+            mean_enc = float(np.mean(e_sub[ix])) * (7.0 / 13.0)
+            center = c_pts.mean(axis=0)
+
+            near_indices = set()
+            for idxs in tree.query_ball_point(c_pts, r=4.5):
+                near_indices.update(idxs)
+            c_res = sorted(list(set(res_id_map[i] for i in near_indices)))
+            c_names = sorted(list(set(res_name_map[i] for i in near_indices)))
+
+            n_res = max(1, len(c_names))
+            hydro_count = sum(1 for name in c_names if name.split(":")[-1].upper() in HYDROPHOBIC_RESIDUES)
+            arom_count = sum(1 for name in c_names if name.split(":")[-1].upper() in AROMATIC_RESIDUES)
+            hydro_ratio = hydro_count / n_res
+            arom_ratio = arom_count / n_res
+
+            d_com = float(np.linalg.norm(center - com))
+            central = max(0.0, 1.0 - d_com / max(10.0, 2.2 * rg))
+
+            druggability = round(
+                min(
+                    100.0,
+                    35.0 * min(1.0, vol / 700.0)
+                    + 25.0 * min(1.0, max(0.0, (mean_enc - 1.2) / 2.8))
+                    + 20.0 * min(1.0, hydro_ratio / 0.45)
+                    + 12.0 * min(1.0, arom_ratio / 0.25)
+                    + 8.0 * central,
+                ),
+                1,
+            )
+            groove_rank = (
+                25.0 * min(1.0, vol / 700.0)
+                + 20.0 * min(1.0, max(0.0, (mean_enc - 1.0) / 2.8))
+                + 20.0 * min(1.0, hydro_ratio / 0.42)
+                + 20.0 * min(1.0, arom_ratio / 0.22)
+                + 15.0 * central
+                + tier_bonus
+            )
+
+            if druggability >= 75.0:
+                d_class = "High Druggability (Primary Cleft)"
+            elif druggability >= 50.0:
+                d_class = "Moderate Druggability (Secondary Pocket)"
+            else:
+                d_class = "Low Druggability (Shallow Groove)"
+
+            span = c_pts.max(axis=0) - c_pts.min(axis=0) + (2 * padding)
+            dims = np.clip(span, 26.0, 50.0)
+
+            out.append({
+                "druggability_score": druggability,
+                "druggability_class": d_class,
+                "volume_angstrom3": round(float(vol), 1),
+                "num_points": int(len(c_pts)),
+                "center_x": round(float(center[0]), 3),
+                "center_y": round(float(center[1]), 3),
+                "center_z": round(float(center[2]), 3),
+                "size_x": round(float(dims[0]), 1),
+                "size_y": round(float(dims[1]), 1),
+                "size_z": round(float(dims[2]), 1),
+                "enclosure_score": round(mean_enc, 2),
+                "hydrophobic_ratio": round(hydro_ratio, 3),
+                "aromatic_ratio": round(arom_ratio, 3),
+                "contact_residues": c_res,
+                "contact_residues_formatted": c_names,
+                "center_vec": center,
+                "_rank_score": groove_rank,
+            })
+        return out
+
+    # Tier 1: solvent-open concave grooves; Tier 2: shallower crevices for guaranteed coverage
+    clusters = _cluster_tier((psp_13 >= 3) & (n_open >= 2), ms=6, min_pts=min_points, tier_bonus=25.0)
+    clusters.extend(_cluster_tier((psp_13 >= 1) & (n_open >= 1), ms=5, min_pts=max(6, min_points - 2), tier_bonus=0.0))
+    if not clusters:
         return []
 
-    clusters = []
-    for l in unique_labels:
-        idx = np.where(labels == l)[0]
-        c_pts = cav_pts[idx]
-        c_enc = cav_enc[idx]
-        if len(c_pts) < min_points:
-            continue
-
-        vol = len(c_pts) * (spacing ** 3)
-        mean_enc = float(np.mean(c_enc))
-        center = c_pts.mean(axis=0)
-
-        # Surrounding lining residues within 4.5 Å
-        near_indices = set()
-        for idxs in tree.query_ball_point(c_pts, r=4.5):
-            near_indices.update(idxs)
-        c_res = sorted(list(set(res_id_map[i] for i in near_indices)))
-        c_names = sorted(list(set(res_name_map[i] for i in near_indices)))
-
-        # Hydrophobic character
-        hydro_count = sum(1 for name in c_names if name.split(":")[-1].upper() in HYDROPHOBIC_RESIDUES)
-        hydro_ratio = hydro_count / max(1, len(c_names))
-
-        # Druggability score (0 to 100): Volume (40) + Enclosure Depth (35) + Hydrophobicity (25)
-        vol_score = min(40.0, 40.0 * (vol / 800.0))
-        enc_score = min(35.0, 35.0 * max(0.0, (mean_enc - 1.5) / 3.0))
-        hydro_score = min(25.0, 25.0 * (hydro_ratio / 0.50))
-        druggability = round(min(100.0, vol_score + enc_score + hydro_score), 1)
-
-        if druggability >= 75.0:
-            d_class = "High Druggability (Primary Cleft)"
-        elif druggability >= 50.0:
-            d_class = "Moderate Druggability (Secondary Pocket)"
-        else:
-            d_class = "Low Druggability (Shallow Groove)"
-
-        span = c_pts.max(axis=0) - c_pts.min(axis=0) + (2 * padding)
-        dims = np.clip(span, 26.0, 50.0)
-
-        clusters.append({
-            "druggability_score": druggability,
-            "druggability_class": d_class,
-            "volume_angstrom3": round(float(vol), 1),
-            "num_points": int(len(c_pts)),
-            "center_x": round(float(center[0]), 3),
-            "center_y": round(float(center[1]), 3),
-            "center_z": round(float(center[2]), 3),
-            "size_x": round(float(dims[0]), 1),
-            "size_y": round(float(dims[1]), 1),
-            "size_z": round(float(dims[2]), 1),
-            "enclosure_score": round(mean_enc, 2),
-            "hydrophobic_ratio": round(hydro_ratio, 3),
-            "contact_residues": c_res,
-            "contact_residues_formatted": c_names,
-            "center_vec": center
-        })
-
-    clusters.sort(key=lambda x: x["druggability_score"], reverse=True)
+    clusters.sort(key=lambda x: x["_rank_score"], reverse=True)
 
     # Spatial distinctiveness filter (non-maximum suppression by distance)
     distinct_pockets = []
     for c in clusters:
         c_pos = c["center_vec"]
-        too_close = False
-        for s in distinct_pockets:
-            if np.linalg.norm(c_pos - s["center_vec"]) < min_pocket_distance:
-                too_close = True
-                break
-        if not too_close:
+        if all(np.linalg.norm(c_pos - s["center_vec"]) >= min_pocket_distance for s in distinct_pockets):
+            c.pop("_rank_score", None)
             distinct_pockets.append(c)
         if len(distinct_pockets) >= max_pockets:
             break

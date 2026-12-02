@@ -440,6 +440,24 @@ def detect_cyclic_and_covalent_flags(
             d2 = ((P[:, None, :] - R[None, :, :]) ** 2).sum(axis=-1)
             if float(d2.min()) < 2.05 ** 2:
                 has_cov = 1.0
+        if has_cov == 0.0:
+            # Check nucleophilic attack geometry: protease catalytic CYS.SG / SER.OG within 3.1 A of peptide C-term C
+            for c in st[0]:
+                if c.name != peptide_chain:
+                    continue
+                res_list = [r for r in c if r.name.upper() in AA_3TO1 or r.name.upper() in ("PTR", "SEP", "TPO", "MSE")]
+                c_at = res_list[-1].find_atom("C", "*") if res_list else None
+                if c_at is not None:
+                    for rc in st[0]:
+                        if rc.name == receptor_chain or (not receptor_chain and rc.name != peptide_chain):
+                            for rr in rc:
+                                if rr.name in ("CYS", "SER"):
+                                    nuc = rr.find_atom("SG" if rr.name == "CYS" else "OG", "*")
+                                    if nuc is not None and c_at.pos.dist(nuc.pos) <= 3.1:
+                                        has_cov = 1.0
+                                        break
+                            if has_cov == 1.0:
+                                break
         return is_cyc, has_cov
     except Exception:
         return 0.0, 0.0
@@ -479,6 +497,9 @@ class MLPeptideScorer:
         self.forest_prior_weights = None
         self.meta_ridge = None
         self.meta_ridge_weights = None
+        self.specificity_bundle = None
+        self.within_family_cb = None
+        self.within_family_gamma = 0.0
         self.feature_names = []
         self.is_calibrated = False
         self.consensus_weights = consensus_weights
@@ -513,6 +534,9 @@ class MLPeptideScorer:
             self.forest_prior_weights = data.get("forest_prior_weights")
             self.meta_ridge = data.get("meta_ridge")
             self.meta_ridge_weights = data.get("meta_ridge_weights")
+            self.specificity_bundle = data.get("specificity_bundle")
+            self.within_family_cb = data.get("within_family_cb")
+            self.within_family_gamma = float(data.get("within_family_gamma", 0.0))
             if "dl" in data and data["dl"] is not None:
                 try:
                     from pepgroove.deep_model import DeepAffinityRegressor
@@ -585,6 +609,11 @@ class MLPeptideScorer:
             payload["meta_ridge"] = self.meta_ridge
         if self.meta_ridge_weights is not None:
             payload["meta_ridge_weights"] = self.meta_ridge_weights
+        if self.specificity_bundle is not None:
+            payload["specificity_bundle"] = self.specificity_bundle
+        if self.within_family_cb is not None:
+            payload["within_family_cb"] = self.within_family_cb
+            payload["within_family_gamma"] = self.within_family_gamma
         if self.dl_model is not None:
             payload["dl"] = self.dl_model.to_dict()
         joblib.dump(payload, str(out_path), compress=3)
@@ -705,6 +734,10 @@ class MLPeptideScorer:
         feat_vec = extract_complex_features(fp=fp, physics=physics, hit_meta=hit_meta, seq=seq or "")
         X_input = np.array([feat_vec])
 
+        pep_emb = None
+        rec_emb = None
+        pep_z = None
+        rec_z = None
         if self.use_esm_plm and self.pca_pep is not None and self.pca_rec is not None:
             from pepgroove.esm_embedder import embed_sequence_cached, extract_receptor_sequence
             pep_seq_clean = clean_sequence(seq) if seq else ""
@@ -789,6 +822,23 @@ class MLPeptideScorer:
             else:
                 ml_pkd = ml_pkd_raw
 
+            # Apply within-family potency residual ranker when available
+            if (
+                self.within_family_cb is not None
+                and self.within_family_gamma > 0.0
+                and pep_z is not None
+                and rec_z is not None
+                and seq
+            ):
+                from pepgroove.specificity import extract_sequence_order_features
+                s_idx = self.seq_feature_indices or [FEATURE_NAMES.index(f) for f in SEQUENCE_ONLY_FEATURES]
+                ord_f = extract_sequence_order_features([clean_sequence(seq)])
+                zp_2d = pep_z.reshape(1, -1)
+                zr_2d = rec_z.reshape(1, -1)
+                X_wf = np.hstack([X_input[:, s_idx], ord_f, zp_2d, zp_2d * zr_2d])
+                resid_pkd = float(self.within_family_cb.predict(X_wf)[0])
+                ml_pkd = float(np.clip(ml_pkd + self.within_family_gamma * resid_pkd, 3.5, 12.0))
+
             variance_penalty = (max(preds) - min(preds)) * 10.0
             clash_penalty = hit_meta.get("clashes", 0) * 15.0
             bsa_reward = min(30.0, (physics["bsa"] / 1000.0) * 30.0)
@@ -837,6 +887,30 @@ class MLPeptideScorer:
         w1, w2, w3 = self.consensus_weights
         consensus_score = (w1 * dock_term) + (w2 * haddock_term) + (w3 * ml_term)
 
+        spec_info = {
+            "binder_probability": None,
+            "specificity_target_prob": None,
+            "specificity_order_prob": None,
+            "specificity_class": "Not Evaluated",
+        }
+        if self.specificity_bundle is not None and pep_emb is not None and rec_emb is not None and seq:
+            from pepgroove.specificity import extract_pocket_signature, predict_specificity_bundle
+            pkt_sig = extract_pocket_signature(complex_pdb, receptor_chain=receptor_chain, peptide_chain=peptide_chain).reshape(1, -1)
+            sp_res = predict_specificity_bundle(
+                self.specificity_bundle,
+                [clean_sequence(seq)],
+                pep_emb.reshape(1, -1),
+                rec_emb.reshape(1, -1),
+                rec_pkt_sig=pkt_sig,
+            )
+            bp = float(sp_res["binder_probability"][0])
+            spec_info = {
+                "binder_probability": round(bp, 3),
+                "specificity_target_prob": round(float(sp_res["p_target"][0]), 3),
+                "specificity_order_prob": round(float(sp_res["p_order"][0]), 3),
+                "specificity_class": "Likely Cognate Binder" if bp >= 0.50 else "Low-Specificity / Decoy Risk",
+            }
+
         res_dict = {
             "haddock_score": physics["haddock_score"],
             "e_vdw": physics["e_vdw"],
@@ -850,7 +924,8 @@ class MLPeptideScorer:
             "affinity_tier": affinity_tier,
             "confidence_score": round(float(confidence), 1),
             "consensus_score": round(float(consensus_score), 2),
-            "is_calibrated": self.is_calibrated
+            "is_calibrated": self.is_calibrated,
+            **spec_info,
         }
         res_dict["interpretation"] = self.interpret_scoring_result(res_dict)
         return res_dict

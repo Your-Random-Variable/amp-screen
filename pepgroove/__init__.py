@@ -3,7 +3,7 @@ PepGroove: High-Throughput AlphaFold & Biophysics-Grounded Protein-Peptide Virtu
 7-Ray PSP Multi-Pocket Blind Docking, Physics Engine, & In Silico Lead Optimizer.
 """
 
-__version__ = "1.14.0"
+__version__ = "1.15.0"
 __author__ = "Ankur Singh"
 
 from pepgroove.alphafold import (

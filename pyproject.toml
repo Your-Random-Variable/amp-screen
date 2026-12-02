@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pepgroove"
-version = "1.14.0"
+version = "1.15.0"
 description = "PepGroove: CPU-Only Rigid-Conformer Groove Docking and Cross-Target Binding Free-Energy Estimation for Protein-Peptide Complexes"
 readme = "README.md"
 authors = [{ name = "Ankur Singh" }]

@@ -109,6 +109,56 @@ class TestLeadOptimizer(unittest.TestCase):
             self.assertIn("delta_delta_g", top_var)
             self.assertIn("mechanism", top_var)
 
+    def test_flexible_receptor_sidechain_relaxation(self):
+        """Verify local sub-box relaxation frees nearby receptor sidechains while freezing backbone & distant atoms."""
+        if not HAS_OPENBABEL:
+            return
+        out_rel = Path("benchmarks/test_lead_opt_flex_rel.pdb")
+        out_rel.unlink(missing_ok=True)
+        try:
+            st_orig = gemmi.read_structure(str(self.cpx_path))
+            ca_pos = st_orig[0]["B"][3].find_atom("CA", "*").pos
+            focal = (ca_pos.x, ca_pos.y, ca_pos.z)
+
+            relax_complex_interface(
+                self.cpx_path,
+                out_rel,
+                receptor_chain="A",
+                peptide_chain="B",
+                steps=25,
+                forcefield="UFF",
+                flexible_receptor_radius=6.0,
+                focal_point=focal,
+                subbox_radius=10.5,
+            )
+            self.assertTrue(out_rel.exists() and out_rel.stat().st_size > 0)
+            st_rel = gemmi.read_structure(str(out_rel))
+
+            bb_shifts = []
+            far_shifts = []
+            near_sc_shifts = []
+            farr = np.array(focal)
+            for c_o, c_r in zip(st_orig[0]["A"], st_rel[0]["A"]):
+                for a_o, a_r in zip(c_o, c_r):
+                    if a_o.element.name == "H":
+                        continue
+                    p_o = np.array([a_o.pos.x, a_o.pos.y, a_o.pos.z])
+                    p_r = np.array([a_r.pos.x, a_r.pos.y, a_r.pos.z])
+                    sh = float(np.linalg.norm(p_o - p_r))
+                    if a_o.name in ("N", "CA", "C", "O", "OXT"):
+                        bb_shifts.append(sh)
+                    elif np.linalg.norm(p_o - farr) > 6.5:
+                        far_shifts.append(sh)
+                    elif np.linalg.norm(p_o - farr) < 5.5:
+                        near_sc_shifts.append(sh)
+
+            self.assertLess(max(bb_shifts), 1e-4, "Receptor backbone must stay rigid")
+            if far_shifts:
+                self.assertLess(max(far_shifts), 1e-4, "Distant receptor sidechains must stay frozen")
+            self.assertTrue(any(s > 1e-4 for s in near_sc_shifts), "Nearby receptor sidechains should relax locally")
+        finally:
+            out_rel.unlink(missing_ok=True)
+
 
 if __name__ == "__main__":
     unittest.main()

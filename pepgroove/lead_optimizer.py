@@ -9,6 +9,7 @@ Provides:
 """
 
 import math
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
@@ -22,6 +23,7 @@ except ImportError:
     _HAS_OPENBABEL = False
 
 HAS_OPENBABEL = _HAS_OPENBABEL
+_OB_LOCK = threading.Lock()
 
 import PeptideBuilder
 
@@ -88,12 +90,19 @@ def relax_complex_interface(
     receptor_chain: str = "A",
     peptide_chain: str = "B",
     steps: int = 50,
-    forcefield: str = "UFF"
+    forcefield: str = "UFF",
+    flexible_receptor_radius: float = 0.0,
+    focal_point: Optional[Tuple[float, float, float]] = None,
+    subbox_radius: float = 11.0,
 ) -> Path:
     """
-    Relaxes interface atomic coordinates using force-field minimization with frozen
-    receptor atoms. Relieves sub-angstrom steric clashes, optimizes H-bond geometry,
-    and eliminates artificial grid strains without altering the global binding mode.
+    Relaxes interface atomic coordinates using force-field minimization.
+    - Default (flexible_receptor_radius <= 0): freezes all receptor atoms so global
+      receptor geometry is strictly preserved while relieving peptide clashes.
+    - When flexible_receptor_radius > 0 and focal_point is provided: runs fast local
+      sub-box UFF/MMFF94 relaxation allowing both peptide and receptor sidechains
+      within `flexible_receptor_radius` A of `focal_point` to adapt while keeping all
+      backbone atoms (N, CA, C, O, OXT) and distant residues frozen.
     """
     complex_pdb = Path(complex_pdb)
     if not out_pdb:
@@ -108,39 +117,119 @@ def relax_complex_interface(
         return out_pdb
 
     try:
-        mol = ob.OBMol()
+        BACKBONE_ATOMS = {"N", "CA", "C", "O", "OXT"}
         conv = ob.OBConversion()
         conv.SetInFormat("pdb")
         conv.SetOutFormat("pdb")
-        if not conv.ReadFile(mol, str(complex_pdb)):
-            logger.warning(f"OpenBabel could not parse {complex_pdb}. Skipping relaxation.")
-            if complex_pdb.resolve() != out_pdb.resolve():
-                out_pdb.write_text(complex_pdb.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
+
+        # Fast local sub-box relaxation whenever focal_point is provided
+        if focal_point is not None:
+            st_full = gemmi.read_structure(str(complex_pdb))
+            farr = np.asarray(focal_point, dtype=float)
+            sub_st = gemmi.Structure()
+            sub_m = gemmi.Model("1")
+            for ch in st_full[0]:
+                new_c = gemmi.Chain(ch.name)
+                for res in ch:
+                    pts = [[a.pos.x, a.pos.y, a.pos.z] for a in res if a.element.name != "H"]
+                    if pts and float(np.min(np.linalg.norm(np.asarray(pts) - farr, axis=1))) <= subbox_radius:
+                        new_c.add_residue(res.clone())
+                if len(new_c) > 0:
+                    sub_m.add_chain(new_c)
+            sub_st.add_model(sub_m)
+            sub_in = out_pdb.with_suffix(".subbox_in.pdb")
+            sub_out = out_pdb.with_suffix(".subbox_out.pdb")
+            sub_st.write_minimal_pdb(str(sub_in))
+
+            with _OB_LOCK:
+                mol = ob.OBMol()
+                if not conv.ReadFile(mol, str(sub_in)):
+                    sub_in.unlink(missing_ok=True)
+                    if complex_pdb.resolve() != out_pdb.resolve():
+                        out_pdb.write_text(complex_pdb.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
+                    return out_pdb
+
+                ff = ob.OBForceField.FindForceField(forcefield)
+                if ff is None or not ff.Setup(mol):
+                    ff = ob.OBForceField.FindForceField("UFF")
+                    if ff is None or not ff.Setup(mol):
+                        sub_in.unlink(missing_ok=True)
+                        if complex_pdb.resolve() != out_pdb.resolve():
+                            out_pdb.write_text(complex_pdb.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
+                        return out_pdb
+
+                constraints = ob.OBFFConstraints()
+                for atom in ob.OBMolAtomIter(mol):
+                    res = atom.GetResidue()
+                    aname = res.GetAtomID(atom).strip() if res else ""
+                    ch_name = res.GetChain() if res else ""
+                    pos = np.array([atom.GetX(), atom.GetY(), atom.GetZ()])
+                    is_frozen_rec = (ch_name == receptor_chain) and (
+                        flexible_receptor_radius <= 0.0
+                        or aname in BACKBONE_ATOMS
+                        or np.linalg.norm(pos - farr) > flexible_receptor_radius
+                    )
+                    is_frozen_pep = (ch_name == peptide_chain) and (
+                        aname in BACKBONE_ATOMS or np.linalg.norm(pos - farr) > max(flexible_receptor_radius, 5.0)
+                    )
+                    if is_frozen_rec or is_frozen_pep or (aname in BACKBONE_ATOMS):
+                        constraints.AddAtomConstraint(atom.GetIdx())
+
+                ff.SetConstraints(constraints)
+                ff.SteepestDescent(steps)
+                ff.GetCoordinates(mol)
+                conv.WriteFile(mol, str(sub_out))
+
+            rel_sub = gemmi.read_structure(str(sub_out))
+            coord_map = {
+                (ch.name, str(res.seqid), a.name): a.pos
+                for ch in rel_sub[0]
+                for res in ch
+                for a in res
+                if a.element.name != "H"
+            }
+            for ch in st_full[0]:
+                for res in ch:
+                    for a in res:
+                        k = (ch.name, str(res.seqid), a.name)
+                        if k in coord_map:
+                            a.pos = coord_map[k]
+            st_full.write_minimal_pdb(str(out_pdb))
+            sub_in.unlink(missing_ok=True)
+            sub_out.unlink(missing_ok=True)
             return out_pdb
 
-        ff = ob.OBForceField.FindForceField(forcefield)
-        if ff is None or not ff.Setup(mol):
-            # Fallback to UFF if MMFF94 fails on metals or non-standard valences
-            ff = ob.OBForceField.FindForceField("UFF")
-            if ff is None or not ff.Setup(mol):
-                logger.warning("Failed to setup force field for complex relaxation.")
+        with _OB_LOCK:
+            mol = ob.OBMol()
+            if not conv.ReadFile(mol, str(complex_pdb)):
+                logger.warning(f"OpenBabel could not parse {complex_pdb}. Skipping relaxation.")
                 if complex_pdb.resolve() != out_pdb.resolve():
                     out_pdb.write_text(complex_pdb.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
                 return out_pdb
 
-        # Freeze all receptor atoms
-        constraints = ob.OBFFConstraints()
-        rec_frozen = 0
-        for atom in ob.OBMolAtomIter(mol):
-            res = atom.GetResidue()
-            if res and res.GetChain() == receptor_chain:
-                constraints.AddAtomConstraint(atom.GetIdx())
-                rec_frozen += 1
+            ff = ob.OBForceField.FindForceField(forcefield)
+            if ff is None or not ff.Setup(mol):
+                # Fallback to UFF if MMFF94 fails on metals or non-standard valences
+                ff = ob.OBForceField.FindForceField("UFF")
+                if ff is None or not ff.Setup(mol):
+                    logger.warning("Failed to setup force field for complex relaxation.")
+                    if complex_pdb.resolve() != out_pdb.resolve():
+                        out_pdb.write_text(complex_pdb.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
+                    return out_pdb
 
-        ff.SetConstraints(constraints)
-        ff.SteepestDescent(steps)
-        ff.GetCoordinates(mol)
-        conv.WriteFile(mol, str(out_pdb))
+            # Freeze all receptor atoms
+            constraints = ob.OBFFConstraints()
+            rec_frozen = 0
+            for atom in ob.OBMolAtomIter(mol):
+                res = atom.GetResidue()
+                if res and res.GetChain() == receptor_chain:
+                    constraints.AddAtomConstraint(atom.GetIdx())
+                    rec_frozen += 1
+
+            ff.SetConstraints(constraints)
+            ff.SteepestDescent(steps)
+            ff.GetCoordinates(mol)
+            conv.WriteFile(mol, str(out_pdb))
         logger.debug(f"Relaxed complex {complex_pdb.name}: froze {rec_frozen} receptor atoms, ran {steps} {forcefield} steps.")
         return out_pdb
     except Exception as e:
@@ -230,8 +319,10 @@ def mutate_peptide_residue(
         if name == "CB":
             cb_pos = new_pos
 
-    # 12-angle chi1 scan (30 deg steps around CA-CB) for sidechains extending past CB
+    # Joint 12x12 (chi1, chi2) rotamer search for sidechains extending past CB
     rotatable = [x for x in mapped_sidechain if x[0] != "CB"]
+    pos_map = {n: p for n, _, p in mapped_sidechain}
+    cg_name = next((n for n in ("CG", "CG1", "OG", "OG1", "SG") if n in pos_map), None)
     if cb_pos is not None and rotatable:
         axis = cb_pos - ca_pos
         norm_ax = float(np.linalg.norm(axis))
@@ -248,33 +339,58 @@ def mutate_peptide_residue(
                             env_coords.append([at.pos.x, at.pos.y, at.pos.z])
             if env_coords:
                 env_arr = np.asarray(env_coords, dtype=float)
-                # Filter environment within 12 A of CB for speed
                 near = env_arr[np.linalg.norm(env_arr - cb_pos, axis=1) <= 12.0]
                 if len(near) > 0:
-                    K = np.array([
-                        [0.0, -u[2], u[1]],
-                        [u[2], 0.0, -u[0]],
-                        [-u[1], u[0], 0.0],
-                    ])
-                    K2 = K @ K
+                    def _rot_mat(ax_u, th):
+                        K = np.array([
+                            [0.0, -ax_u[2], ax_u[1]],
+                            [ax_u[2], 0.0, -ax_u[0]],
+                            [-ax_u[1], ax_u[0], 0.0],
+                        ])
+                        return np.eye(3) + np.sin(th) * K + (1.0 - np.cos(th)) * (K @ K)
+
+                    has_chi2 = (cg_name is not None) and any(n not in ("CB", cg_name) for n, _, _ in mapped_sidechain)
+                    chi1_angles = np.deg2rad(np.arange(0, 360, 30))
+                    chi2_angles = np.deg2rad(np.arange(0, 360, 30)) if has_chi2 else [0.0]
+
                     best_score = float("inf")
                     best_rot_sc = mapped_sidechain
-                    rot_pts = np.array([x[2] for x in rotatable], dtype=float) - cb_pos
-                    for deg in range(0, 360, 30):
-                        th = np.deg2rad(deg)
-                        R_chi = np.eye(3) + np.sin(th) * K + (1.0 - np.cos(th)) * K2
-                        cand_pts = rot_pts @ R_chi.T + cb_pos
-                        # Distance matrix (n_rot, n_near)
+                    for th1 in chi1_angles:
+                        R1 = _rot_mat(u, th1)
+                        step1 = [
+                            (name, elem, pos if name == "CB" else ((pos - cb_pos) @ R1.T + cb_pos))
+                            for name, elem, pos in mapped_sidechain
+                        ]
+                        p1_map = {n: p for n, _, p in step1}
+                        if has_chi2:
+                            cg_p = p1_map[cg_name]
+                            u2 = cg_p - cb_pos
+                            n2 = float(np.linalg.norm(u2))
+                            if n2 > 1e-6:
+                                u2 = u2 / n2
+                                prox = [(n, el, p) for n, el, p in step1 if n in ("CB", cg_name)]
+                                dist = [(n, el, p) for n, el, p in step1 if n not in ("CB", cg_name)]
+                                dist_pts = np.array([p for _, _, p in dist], dtype=float) - cg_p
+                                prox_pts = np.array([p for nm, _, p in prox if nm != "CB"], dtype=float)
+                                for th2 in chi2_angles:
+                                    cand_dist = dist_pts @ _rot_mat(u2, th2).T + cg_p
+                                    cand_pts = np.vstack([prox_pts, cand_dist]) if len(prox_pts) > 0 else cand_dist
+                                    dmat = np.linalg.norm(cand_pts[:, None, :] - near[None, :, :], axis=2)
+                                    clash = float(np.sum(np.maximum(0.0, 2.75 - dmat) ** 2))
+                                    contact = float(np.sum((dmat >= 2.8) & (dmat <= 4.5)))
+                                    sc_energy = clash * 12.0 - 0.08 * contact
+                                    if sc_energy < best_score:
+                                        best_score = sc_energy
+                                        best_rot_sc = prox + [(dist[k][0], dist[k][1], cand_dist[k]) for k in range(len(dist))]
+                                continue
+                        cand_pts = np.array([p for n, _, p in step1 if n != "CB"], dtype=float)
                         dmat = np.linalg.norm(cand_pts[:, None, :] - near[None, :, :], axis=2)
-                        clash = float(np.sum(np.maximum(0.0, 2.8 - dmat) ** 2))
+                        clash = float(np.sum(np.maximum(0.0, 2.75 - dmat) ** 2))
                         contact = float(np.sum((dmat >= 2.8) & (dmat <= 4.5)))
-                        sc_energy = clash * 10.0 - 0.05 * contact
+                        sc_energy = clash * 12.0 - 0.08 * contact
                         if sc_energy < best_score:
                             best_score = sc_energy
-                            best_rot_sc = [
-                                (name, elem, pos if name == "CB" else ((pos - cb_pos) @ R_chi.T + cb_pos))
-                                for name, elem, pos in mapped_sidechain
-                            ]
+                            best_rot_sc = step1
                     mapped_sidechain = best_rot_sc
 
     # Add new sidechain atoms
@@ -389,12 +505,15 @@ class LeadOptimizer:
                 st_mut.write_minimal_pdb(str(unrel_path))
 
                 rel_path = self.out_dir / f"ala_scan_{mut_id}.pdb"
+                ca_at = st_mut[0][self.peptide_chain][idx].find_atom("CA", "*")
+                fpt = (ca_at.pos.x, ca_at.pos.y, ca_at.pos.z) if ca_at is not None else None
                 relax_complex_interface(
                     unrel_path,
                     rel_path,
                     receptor_chain=self.receptor_chain,
                     peptide_chain=self.peptide_chain,
-                    steps=30
+                    steps=30,
+                    focal_point=fpt,
                 )
                 if unrel_path.exists():
                     unrel_path.unlink(missing_ok=True)
@@ -510,12 +629,16 @@ class LeadOptimizer:
                 st_mut.write_minimal_pdb(str(unrel_path))
 
                 rel_path = variants_dir / f"complex_{mut_id}.pdb"
+                ca_at = st_mut[0][self.peptide_chain][idx].find_atom("CA", "*")
+                fpt = (ca_at.pos.x, ca_at.pos.y, ca_at.pos.z) if ca_at is not None else None
                 relax_complex_interface(
                     unrel_path,
                     rel_path,
                     receptor_chain=self.receptor_chain,
                     peptide_chain=self.peptide_chain,
-                    steps=40
+                    steps=35,
+                    flexible_receptor_radius=6.0 if fpt is not None else 0.0,
+                    focal_point=fpt,
                 )
                 if unrel_path.exists():
                     unrel_path.unlink(missing_ok=True)

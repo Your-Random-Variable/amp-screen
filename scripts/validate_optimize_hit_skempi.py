@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 
-from pepgroove.lead_optimizer import AA_3TO1, HADDOCK_TO_DG, mutate_peptide_residue
+from pepgroove.lead_optimizer import AA_3TO1, HADDOCK_TO_DG, mutate_peptide_residue, relax_complex_interface
 from pepgroove.ml_scorer import MLPeptideScorer
 from pepgroove.physics_engine import calculate_haddock_physics_score
 
@@ -128,7 +128,6 @@ def main():
 
             clean_pdb = fetch_clean_binary_pdb(pdb_id, rec_ch, pep_ch)
             wt_st = gemmi.read_structure(str(clean_pdb))
-            wt_phys = calculate_haddock_physics_score(clean_pdb, receptor_chain=rec_ch, peptide_chain=pep_ch)
 
             for i, (_, r) in enumerate(sub.iterrows()):
                 parsed = find_residue_index(wt_st, pep_ch, str(r["Mutation(s)_PDB"]), str(r["Mutation(s)_cleaned"]))
@@ -138,10 +137,40 @@ def main():
                 T = parse_temp(r["Temperature"])
                 ddg_exp = float(R_KCAL * T * np.log(float(r["Affinity_mut_parsed"]) / float(r["Affinity_wt_parsed"])))
 
+                ca_at = wt_st[0].find_chain(pep_ch)[res_idx].find_atom("CA", "*")
+                fpt = (ca_at.pos.x, ca_at.pos.y, ca_at.pos.z) if ca_at is not None else None
+
+                # Paired local flexible receptor sidechain relaxation (r=6.0 A, subbox=10.5 A)
+                wt_rel_pdb = tmp / f"{pdb_id}_{i}_wt_rel.pdb"
+                relax_complex_interface(
+                    clean_pdb,
+                    wt_rel_pdb,
+                    receptor_chain=rec_ch,
+                    peptide_chain=pep_ch,
+                    steps=30,
+                    forcefield="UFF",
+                    flexible_receptor_radius=6.0 if fpt is not None else 0.0,
+                    focal_point=fpt,
+                    subbox_radius=10.5,
+                )
+                wt_phys = calculate_haddock_physics_score(wt_rel_pdb, receptor_chain=rec_ch, peptide_chain=pep_ch)
+
                 st_mut = wt_st.clone()
                 mutate_peptide_residue(st_mut, pep_ch, res_idx, mut_aa)
+                mut_unrel = tmp / f"{pdb_id}_{i}_unrel.pdb"
+                st_mut.write_minimal_pdb(str(mut_unrel))
                 mut_pdb = tmp / f"{pdb_id}_{i}.pdb"
-                st_mut.write_minimal_pdb(str(mut_pdb))
+                relax_complex_interface(
+                    mut_unrel,
+                    mut_pdb,
+                    receptor_chain=rec_ch,
+                    peptide_chain=pep_ch,
+                    steps=30,
+                    forcefield="UFF",
+                    flexible_receptor_radius=6.0 if fpt is not None else 0.0,
+                    focal_point=fpt,
+                    subbox_radius=10.5,
+                )
 
                 mut_phys = calculate_haddock_physics_score(mut_pdb, receptor_chain=rec_ch, peptide_chain=pep_ch)
                 d_had = float(mut_phys["haddock_score"] - wt_phys["haddock_score"])

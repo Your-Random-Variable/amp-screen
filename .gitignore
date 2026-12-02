@@ -92,3 +92,4 @@ screen_multitarget_amps.py
 benchmark_1awr.pdb
 catboost_info/
 data/pdb_cache/
+benchmarks/post2022_prospective/raw/

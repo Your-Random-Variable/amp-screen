@@ -57,6 +57,13 @@ from pepgroove.esm_embedder import embed_sequences_batch, extract_receptor_seque
 from pepgroove.physics_engine import calculate_haddock_physics_score
 from pepgroove.utils import logger, ensure_dir, get_default_model_path, get_default_dataset_path
 from pepgroove.deep_model import DeepAffinityRegressor
+from pepgroove.specificity import (
+    extract_pocket_signature,
+    extract_sequence_order_features,
+    fit_specificity_bundle,
+    fit_within_family_head,
+    predict_specificity_bundle,
+)
 
 BASE_MODEL_ORDER: List[str] = ["rf", "et", "cb", "lgb", "dl"]
 DUAL_TOWER_ORDER: List[str] = ["rf", "et", "cb", "lgb", "dl", "ver3d_et"]
@@ -70,7 +77,8 @@ FOREST_PRIOR_WEIGHTS: Dict[str, float] = {
 SEQ_FEATURE_INDICES: List[int] = [FEATURE_NAMES.index(f) for f in SEQUENCE_ONLY_FEATURES]
 HADDOCK_COL_IDX: int = FEATURE_NAMES.index("haddock_score")
 ESM_PCA_DIM: int = 16
-DEFAULT_PHYSICS_BLEND_WEIGHT: float = 0.25
+DEFAULT_PHYSICS_BLEND_WEIGHT: float = 0.0
+WITHIN_FAMILY_GAMMA: float = 0.35
 
 
 def featurize_complex(complex_pdb: Path, meta_row: dict) -> list:
@@ -300,6 +308,9 @@ def train_and_evaluate(
     physics_blend_weight: float = DEFAULT_PHYSICS_BLEND_WEIGHT,
     cyc_cov: Optional[np.ndarray] = None,
     oof_out: Optional[Path] = None,
+    seqs: Optional[List[str]] = None,
+    rec_pkt_sig: Optional[np.ndarray] = None,
+    assay_types: Optional[np.ndarray] = None,
 ) -> dict:
     """
     Trains the Multi-Paradigm Base Suite + optional ESM-2 PCA(16) + Verified-3D Dual-Tower
@@ -340,6 +351,14 @@ def train_and_evaluate(
     y_pred_forest = np.zeros_like(y, dtype=float)
     y_pred_pos_ridge = np.zeros_like(y, dtype=float)
     y_pred_simplex_ridge = np.zeros_like(y, dtype=float)
+    y_pred_wf_resid = np.zeros_like(y, dtype=float)
+    oof_spec_nat = np.zeros_like(y, dtype=float)
+    oof_spec_scr = np.zeros_like(y, dtype=float)
+    oof_spec_x = np.zeros_like(y, dtype=float)
+    oof_pt_nat = np.zeros_like(y, dtype=float)
+    oof_pt_x = np.zeros_like(y, dtype=float)
+    oof_po_nat = np.zeros_like(y, dtype=float)
+    oof_po_scr = np.zeros_like(y, dtype=float)
 
     chosen_lams: List[float] = []
     chosen_alphas: List[float] = []
@@ -421,7 +440,7 @@ def train_and_evaluate(
 
         # Outer fit on train_idx, strictly fitting ESM-2 PCA on train_idx only
         if use_esm_plm:
-            X_b_tr, X_b_va, X_f_tr, X_f_va, _, _ = _build_fold_plm_features(
+            X_b_tr, X_b_va, X_f_tr, X_f_va, pca_p_out, pca_r_out = _build_fold_plm_features(
                 X_96_tr, X_96_va,
                 pep_emb[train_idx], rec_emb[train_idx],
                 pep_emb[val_idx], rec_emb[val_idx],
@@ -434,6 +453,7 @@ def train_and_evaluate(
             X_b_tr, X_b_va = X_96_tr, X_96_va
             X_f_va = None
             X_v_tr, y_v_tr = None, None
+            pca_p_out = pca_r_out = None
 
         fitted_out = _fit_base_suite(
             X_b_tr, y_tr, g_tr=g_tr,
@@ -444,6 +464,64 @@ def train_and_evaluate(
         P_va = _predict_base_matrix(
             fitted_out, X_b_va, X_ver3d_eval=X_f_va, model_order=model_order
         )
+
+        # In-fold Within-Family residual head & Contrastive Specificity evaluation
+        if use_esm_plm and seqs is not None and g_tr is not None:
+            seqs_arr = np.asarray(seqs)
+            zp_tr = pca_p_out.transform(pep_emb[train_idx])
+            zr_tr = pca_r_out.transform(rec_emb[train_idx])
+            zp_va = pca_p_out.transform(pep_emb[val_idx])
+            zr_va = pca_r_out.transform(rec_emb[val_idx])
+            wf_cb = fit_within_family_head(
+                X_96_tr[:, SEQ_FEATURE_INDICES], seqs_arr[train_idx], zp_tr, zr_tr, y_tr, g_tr, seed=42 + fold_idx
+            )
+            if wf_cb is not None:
+                ord_va = extract_sequence_order_features(seqs_arr[val_idx])
+                y_pred_wf_resid[val_idx] = wf_cb.predict(np.hstack([X_96_va[:, SEQ_FEATURE_INDICES], ord_va, zp_va, zp_va * zr_va]))
+
+            if rec_pkt_sig is not None:
+                spec_b = fit_specificity_bundle(
+                    seqs_arr[train_idx], pep_emb[train_idx], rec_emb[train_idx], g_tr,
+                    rec_pkt_sig[train_idx], seed=42 + fold_idx, epochs=60,
+                )
+                rng_sc = np.random.default_rng(1000 + fold_idx)
+                scr_va = []
+                for sv in seqs_arr[val_idx]:
+                    ch = list(sv)
+                    if len(ch) > 1:
+                        for _ in range(8):
+                            p = list(rng_sc.permutation(ch))
+                            if "".join(p) != sv:
+                                ch = p; break
+                    scr_va.append("".join(ch))
+                sp_nat = predict_specificity_bundle(
+                    spec_b, seqs_arr[val_idx], pep_emb[val_idx], rec_emb[val_idx], rec_pkt_sig[val_idx]
+                )
+                sp_scr = predict_specificity_bundle(
+                    spec_b, scr_va, pep_emb[val_idx], rec_emb[val_idx], rec_pkt_sig[val_idx]
+                )
+                vx = rng_sc.permutation(val_idx)
+                if groups is not None and len(val_idx) > 1:
+                    val_g = groups[val_idx]
+                    for _ in range(200):
+                        bad = np.where(groups[vx] == val_g)[0]
+                        if len(bad) == 0:
+                            break
+                        for bi in bad:
+                            cand = np.where((groups[vx] != val_g[bi]) & (groups[val_idx] != groups[vx[bi]]))[0]
+                            if len(cand) > 0:
+                                j = int(rng_sc.choice(cand))
+                                vx[bi], vx[j] = vx[j], vx[bi]
+                sp_x = predict_specificity_bundle(
+                    spec_b, seqs_arr[vx], pep_emb[vx], rec_emb[val_idx], rec_pkt_sig[val_idx]
+                )
+                oof_spec_nat[val_idx] = sp_nat["binder_probability"]
+                oof_spec_scr[val_idx] = sp_scr["binder_probability"]
+                oof_spec_x[val_idx] = sp_x["binder_probability"]
+                oof_pt_nat[val_idx] = sp_nat["p_target"]
+                oof_pt_x[val_idx] = sp_x["p_target"]
+                oof_po_nat[val_idx] = sp_nat["p_order"]
+                oof_po_scr[val_idx] = sp_scr["p_order"]
 
         for i, k in enumerate(model_order):
             outer_oof[k][val_idx] = P_va[:, i]
@@ -515,6 +593,54 @@ def train_and_evaluate(
     else:
         blended_metrics = None
         exact_blended_metrics = exact_phys_metrics = exact_ml_metrics = None
+
+    # Evaluate Assay-Stratified OOF (ITC/SPR) + Within-Family OOF + Contrastive Specificity OOF
+    y_pred_active = y_pred_blended if blended_metrics is not None else y_pred_pos_ridge
+    itc_spr_metrics = None
+    if assay_types is not None:
+        m_is = np.isin(np.asarray(assay_types, dtype=str), ["ITC", "SPR", "FLUORESCENCE", "NMR", "FRET ASSAY", "RADIOLIGAND"])
+        if int(np.sum(m_is)) >= 20:
+            itc_spr_metrics = calc_metrics(y[m_is], y_pred_active[m_is], f"Equilibrium Direct-Binding Subset (ITC/SPR/NMR/FL, N={int(np.sum(m_is))})")
+
+    wf_oof_metrics = None
+    if groups is not None and seqs is not None:
+        y_pred_with_wf = y_pred_active + WITHIN_FAMILY_GAMMA * y_pred_wf_resid
+        df_wf_tmp = pd.DataFrame({"fam": groups, "y": y, "base": y_pred_active, "wf": y_pred_with_wf})
+        y_dm, b_dm, w_dm = [], [], []
+        for _, grp in df_wf_tmp.groupby("fam"):
+            if len(grp) >= 2:
+                y_dm.append(grp["y"].values - grp["y"].mean())
+                b_dm.append(grp["base"].values - grp["base"].mean())
+                w_dm.append(grp["wf"].values - grp["wf"].mean())
+        if y_dm:
+            yc, bc, wc = np.concatenate(y_dm), np.concatenate(b_dm), np.concatenate(w_dm)
+            wf_oof_metrics = {
+                "n_rows": int(len(yc)),
+                "base_demeaned_r": round(float(pearsonr(yc, bc)[0]), 3),
+                "base_demeaned_rho": round(float(spearmanr(yc, bc)[0]), 3),
+                "with_wf_demeaned_r": round(float(pearsonr(yc, wc)[0]), 3),
+                "with_wf_demeaned_rho": round(float(spearmanr(yc, wc)[0]), 3),
+            }
+            print("  • OOF Within-Family Ranking:", wf_oof_metrics)
+
+    spec_oof_metrics = None
+    if float(np.std(oof_spec_nat)) > 1e-6:
+        from sklearn.metrics import roc_auc_score
+        y_bin = np.concatenate([np.ones(len(y)), np.zeros(len(y))])
+        auc_scr = float(roc_auc_score(y_bin, np.concatenate([oof_spec_nat, oof_spec_scr])))
+        auc_x = float(roc_auc_score(y_bin, np.concatenate([oof_spec_nat, oof_spec_x])))
+        auc_pt_x = float(roc_auc_score(y_bin, np.concatenate([oof_pt_nat, oof_pt_x])))
+        auc_po_scr = float(roc_auc_score(y_bin, np.concatenate([oof_po_nat, oof_po_scr])))
+        spec_oof_metrics = {
+            "oof_scrambled_auc": round(auc_scr, 3),
+            "oof_cross_target_auc": round(auc_x, 3),
+            "oof_p_order_scrambled_auc": round(auc_po_scr, 3),
+            "oof_p_target_crosstarget_auc": round(auc_pt_x, 3),
+            "mean_p_native": round(float(np.mean(oof_spec_nat)), 3),
+            "mean_p_scrambled": round(float(np.mean(oof_spec_scr)), 3),
+            "mean_p_crosstarget": round(float(np.mean(oof_spec_x)), 3),
+        }
+        print("  • OOF Contrastive Specificity:", spec_oof_metrics)
     print("=" * 110)
 
     # Fit final meta-learners on full outer OOF matrix (zero leakage)
@@ -562,6 +688,25 @@ def train_and_evaluate(
     )
     final_gb.fit(X, y)
 
+    final_wf_cb = None
+    final_spec_bundle = None
+    if use_esm_plm and seqs is not None and final_pca_pep is not None and final_pca_rec is not None:
+        if groups is not None:
+            final_wf_cb = fit_within_family_head(
+                X[:, SEQ_FEATURE_INDICES],
+                seqs,
+                final_pca_pep.transform(pep_emb),
+                final_pca_rec.transform(rec_emb),
+                y,
+                groups,
+                seed=42,
+            )
+        if rec_pkt_sig is not None and groups is not None:
+            print("Fitting final Contrastive Specificity Heads (LinearCLIP + SeqOrderNet + PocketComp)...")
+            final_spec_bundle = fit_specificity_bundle(
+                seqs, pep_emb, rec_emb, groups, rec_pkt_sig, seed=42, epochs=70
+            )
+
     out_model_path = Path(out_model_path)
     ensure_dir(out_model_path.parent)
     payload = {
@@ -602,6 +747,12 @@ def train_and_evaluate(
         "cv_cb_metrics": cb_metrics,
         "cv_lgb_metrics": lgb_metrics,
         "cv_ver3d_metrics": ver3d_metrics,
+        "cv_itc_spr_metrics": itc_spr_metrics,
+        "cv_within_family_metrics": wf_oof_metrics,
+        "cv_specificity_metrics": spec_oof_metrics,
+        "within_family_cb": final_wf_cb,
+        "within_family_gamma": WITHIN_FAMILY_GAMMA if final_wf_cb is not None else 0.0,
+        "specificity_bundle": final_spec_bundle,
         "cv_pearson_r": round(stacked_metrics["r"], 4),
         "cv_spearman_rho": round(stacked_metrics["rho"], 4),
         "cv_rmse": round(stacked_metrics["rmse"], 4),
@@ -620,9 +771,14 @@ def train_and_evaluate(
             y_pkd=y,
             pos_ridge_pkd=y_pred_pos_ridge,
             blended_pkd=y_pred_blended if physics_blend_weight > 0.0 else y_pred_pos_ridge,
+            wf_resid_pkd=y_pred_wf_resid,
+            wf_adjusted_pkd=(y_pred_blended if physics_blend_weight > 0.0 else y_pred_pos_ridge) + WITHIN_FAMILY_GAMMA * y_pred_wf_resid,
             ver3d_oof_pkd=outer_oof["ver3d_et"],
             ver3d_mask=np.asarray(ver3d_mask if ver3d_mask is not None else np.zeros(len(y), dtype=bool), dtype=bool),
             phys_pkd=phys_pkd_all if physics_blend_weight > 0.0 else _haddock_pkd_from_matrix(X),
+            oof_spec_nat=oof_spec_nat,
+            oof_spec_scr=oof_spec_scr,
+            oof_spec_x=oof_spec_x,
         )
         print(f"✔ Saved nested OOF CV predictions to: {oof_path}")
 
@@ -735,7 +891,12 @@ def main():
     pep_emb, rec_emb = _load_or_compute_esm_embeddings(df, Path(args.embeddings))
 
     pdb_dir = Path(__file__).resolve().parent / "data" / "pdb_cache"
+    seq_col = "sequence" if "sequence" in df.columns else ("peptide_sequence" if "peptide_sequence" in df.columns else None)
+    seqs = [clean_sequence(str(s)) for s in df[seq_col].fillna("")] if seq_col else None
+    assay_types = df["assay_type"].astype(str).str.upper().values if "assay_type" in df.columns else None
+
     cyc_cov_rows = []
+    rec_pkt_rows = []
     for _, row in df.iterrows():
         pid = str(row["pdb_id"]).strip()
         rc = str(row["_receptor_chain"]).strip() if "_receptor_chain" in df.columns and pd.notna(row["_receptor_chain"]) else "A"
@@ -748,10 +909,13 @@ def main():
                 break
         if p_found is not None:
             cyc_cov_rows.append(detect_cyclic_and_covalent_flags(p_found, receptor_chain=rc, peptide_chain=pc))
+            rec_pkt_rows.append(extract_pocket_signature(p_found, receptor_chain=rc, peptide_chain=pc))
         else:
             cyc_cov_rows.append((0.0, 0.0))
+            rec_pkt_rows.append(np.zeros(5, dtype=np.float32))
     cyc_cov = np.asarray(cyc_cov_rows, dtype=float)
-    print(f"Detected {int(cyc_cov[:, 0].sum())} cyclic and {int(cyc_cov[:, 1].sum())} covalent-contact complexes in training set.")
+    rec_pkt_sig = np.asarray(rec_pkt_rows, dtype=np.float32)
+    print(f"Detected {int(cyc_cov[:, 0].sum())} cyclic, {int(cyc_cov[:, 1].sum())} covalent, {int(rec_pkt_sig[:, 4].sum())} 3D-pocket complexes in training set.")
 
     train_and_evaluate(
         X=X,
@@ -764,6 +928,9 @@ def main():
         physics_blend_weight=args.physics_weight,
         cyc_cov=cyc_cov,
         oof_out=Path(args.oof_out) if args.oof_out else None,
+        seqs=seqs,
+        rec_pkt_sig=rec_pkt_sig,
+        assay_types=assay_types,
     )
 
 

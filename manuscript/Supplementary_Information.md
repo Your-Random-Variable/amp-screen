@@ -1,4 +1,4 @@
-# Supplementary Information: PepGroove (`v1.14.0`)
+# Supplementary Information: PepGroove (`v1.15.0`)
 
 **Title:** PepGroove: CPU-Only Rigid-Conformer Groove Docking and Cross-Target Binding Free-Energy Estimation for Protein–Peptide Complexes  
 **Author:** Ankur Singh  
@@ -76,6 +76,14 @@ The 96-dimensional complex descriptor vector (`pepgroove.ml_scorer.FEATURE_NAMES
 
 ---
 
-## Supplementary Table S1: Complete Prospective Blind External Benchmark ($N=52$)
+## Supplementary Table S1: Complete Prospective Held-Out Benchmarks ($N=52$ Pre-2020 & $N=15$ Post-2022)
 
-Full tabular results for all 52 co-crystal complexes evaluated under blind conditions (0% training overlap) are deposited in `benchmarks/external_test_set/external_benchmark_results.csv` and documented in `BENCHMARKS.md`.
+Full tabular results for all 52 held-out co-crystal complexes (1993–2019, 0% training overlap) are deposited in `benchmarks/external_test_set/external_benchmark_results.csv`, and all 15 prospective post-2022 co-crystal complexes (2022–2025, 0% overlap with 1982–2021 training corpus) are deposited in `benchmarks/post2022_prospective_results.csv` and documented in `BENCHMARKS.md`.
+
+## Supplementary Note S2: v1.15.0 Contrastive Specificity & Joint Flexible Mutator Modules
+
+- **`pepgroove/specificity.py`**:
+  - `LinearCLIPMatcher`: Family-masked InfoNCE bilinear cosine projection aligning 320D `facebook/esm2_t6_8M_UR50D` peptide and receptor embeddings across unseen target families.
+  - `SeqOrderNet`: Sequence-order BiGRU + 1D-CNN discriminating native ordered peptides from composition-matched scrambled permutations (`binder_probability` = `0.55 * p_target + 0.45 * p_order`, where Exact-3D pockets incorporate an 8D `LightGBM` pocket complementarity score at 0.35 weight).
+  - `fit_within_family_head`: `CatBoostRegressor` trained on family-demeaned `pKd` residuals using 47D sequence-order features and PCA-16 interactions (`gamma = 0.35` blend with cross-target ensemble).
+- **`pepgroove/lead_optimizer.py`**: Joint $12 \times 12$ $(\chi_1, \chi_2)$ sidechain rotamer placement plus fast 11.0 $\text{\AA}$ local sub-box UFF receptor sidechain relaxation (`relax_complex_interface` with `flexible_receptor_radius > 0`), eliminating rigid-receptor steric spikes on `SKEMPI 2.0`.

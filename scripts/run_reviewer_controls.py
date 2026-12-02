@@ -311,7 +311,8 @@ def main():
             + w["dl"] * scorer.dl_model.predict(X_tA_s)
             + w["ver3d_et"] * scorer.ver3d_model.predict(X_tB_s)
         )
-        dg_s = 0.75 * (-RT_LN10 * np.clip(pkd_s, 2.0, 12.0)) + 0.25 * p_phys
+        w_p = float(getattr(scorer, "physics_weight", 0.0))
+        dg_s = (1.0 - w_p) * (-RT_LN10 * np.clip(pkd_s, 2.0, 12.0)) + w_p * p_phys
         shuf_c1.append(pearsonr(y_ext[c1], dg_s[c1])[0])
         shuf_c3.append(pearsonr(y_ext[c3], dg_s[c3])[0])
 
@@ -370,7 +371,7 @@ def main():
     print("\n=== 6. SCRAMBLED NON-BINDER DECOY CONTROL (DOCKED IN 52 POCKETS) ===")
     import gemmi
     rng_dec = np.random.default_rng(123)
-    native_scores, decoy_scores, pair_deltas = [], [], []
+    native_scores, decoy_scores, pair_deltas, nat_probs, dec_probs = [], [], [], [], []
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
         for idx, row in df_ext.iterrows():
@@ -420,19 +421,31 @@ def main():
                 receptor_chain="A",
             )
             sc_dec = scorer.score_complex(complex_pdb=Path(res_dec["complex_pdb"]), hit_meta={"sequence": best_dec})
-            nat_dg = float(df_n52.loc[df_n52["pdb_id"] == pid, "denovo_ml_delta_g"].iloc[0])
+            row_n52 = df_n52.loc[df_n52["pdb_id"] == pid].iloc[0]
+            nat_dg = float(row_n52["denovo_ml_delta_g"])
+            nat_prob = float(row_n52["denovo_binder_prob"]) if "denovo_binder_prob" in df_n52.columns else float(
+                scorer.score_complex(complex_pdb=EXT_DIR / f"{pid.lower()}.pdb", hit_meta={"sequence": seq}).get("binder_probability", 0.5)
+            )
             dec_dg = float(sc_dec["ml_delta_g"])
+            dec_prob = float(sc_dec.get("binder_probability", 0.5))
             native_scores.append(nat_dg)
             decoy_scores.append(dec_dg)
+            nat_probs.append(nat_prob)
+            dec_probs.append(dec_prob)
             pair_deltas.append(dec_dg - nat_dg)  # >0 means native predicted stronger (more negative) than scrambled decoy
 
     native_scores = np.array(native_scores)
     decoy_scores = np.array(decoy_scores)
+    nat_probs = np.array(nat_probs)
+    dec_probs = np.array(dec_probs)
     w_stat, p_wil = wilcoxon(native_scores, decoy_scores, alternative="less")
     y_nd = np.concatenate([np.ones(52), np.zeros(52)])
     s_nd = np.concatenate([-native_scores, -decoy_scores])
     auc_nd = float(roc_auc_score(y_nd, s_nd))
+    auc_prob = float(roc_auc_score(y_nd, np.concatenate([nat_probs, dec_probs])))
+    w_prob, p_prob_wil = wilcoxon(nat_probs, dec_probs, alternative="greater")
     nat_wins = int(np.sum(native_scores < decoy_scores))
+    prob_wins = int(np.sum(nat_probs > dec_probs))
     report["scrambled_decoy_control"] = {
         "n_pairs": 52,
         "native_mean_dg": round(float(np.mean(native_scores)), 3),
@@ -441,8 +454,13 @@ def main():
         "native_beats_decoy_count": nat_wins,
         "wilcoxon_p_less": float(f"{p_wil:.3e}"),
         "auc_native_vs_scrambled": round(auc_nd, 3),
+        "native_mean_binder_prob": round(float(np.mean(nat_probs)), 4),
+        "decoy_mean_binder_prob": round(float(np.mean(dec_probs)), 4),
+        "prob_native_beats_decoy_count": prob_wins,
+        "prob_wilcoxon_p_greater": float(f"{p_prob_wil:.3e}"),
+        "auc_binder_probability": round(auc_prob, 3),
     }
-    print(f"  Native mean dG={np.mean(native_scores):.3f} vs Scrambled Decoy mean dG={np.mean(decoy_scores):.3f} | Native stronger: {nat_wins}/52 | Wilcoxon p={p_wil:.3e} | AUC={auc_nd:.3f}")
+    print(f"  Native mean dG={np.mean(native_scores):.3f} vs Scrambled Decoy mean dG={np.mean(decoy_scores):.3f} | Native stronger: {nat_wins}/52 | Wilcoxon p={p_wil:.3e} | dG AUC={auc_nd:.3f} | binder_prob AUC={auc_prob:.3f} (p={p_prob_wil:.3e}, {prob_wins}/52)")
 
     OUT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nSaved {OUT_JSON}")
