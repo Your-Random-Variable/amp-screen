@@ -1,53 +1,53 @@
 pdb_id,sequence,length,prior_conf,exp_delta_g,crystal_ml_delta_g,denovo_l_rmsd_bb,denovo_i_rmsd,denovo_f_nat,denovo_dockq,denovo_capri,denovo_ml_delta_g,bound_l_rmsd_bb,bound_i_rmsd,bound_f_nat,bound_dockq,bound_capri,bound_ml_delta_g
-1X2R,LDEETGEFL,9,helix,-11.32,-9.14,5.952,1.834,0.233,0.435,Acceptable (*),-8.89,4.794,1.443,0.279,0.519,Acceptable (*),-8.83
-2FLU,AFFAQLQLDEETGEFL,16,helix,-10.97,-9.23,9.775,3.635,0.025,0.2,Incorrect,-9.02,16.765,5.048,0.0,0.095,Incorrect,-9.03
-2NL9,RPEIWIAQELRRIGDEFNAYYAR,23,helix,-11.87,-10.45,16.401,7.402,0.058,0.103,Incorrect,-9.49,16.28,7.343,0.014,0.09,Incorrect,-9.64
-6QG8,EEEQWAREIGAQLRRMADDL,20,helix,-11.75,-9.78,15.668,7.176,0.0,0.09,Incorrect,-8.33,14.591,6.673,0.021,0.108,Incorrect,-9.47
-1QZ7,EENPESILDEHVQRVMK,17,helix,-9.75,-9.06,14.394,6.408,0.027,0.113,Incorrect,-8.86,11.527,5.049,0.027,0.153,Incorrect,-8.96
-1TW6,AVPI,4,ppii,-8.94,-7.97,8.245,2.458,0.12,0.302,Acceptable (*),-7.81,8.334,2.505,0.16,0.311,Acceptable (*),-7.81
-1SFI,GRCTKSIPPICFPD,14,ppii,-13.64,-9.46,14.51,5.463,0.0,0.109,Incorrect,-9.02,9.362,3.422,0.053,0.222,Incorrect,-9.17
-3D9L,PSYSPTSP,8,ppii,-6.41,-7.92,7.925,3.068,0.094,0.274,Incorrect,-7.93,10.638,4.139,0.125,0.21,Incorrect,-7.97
-1MFG,EYLGLDVPV,9,helix,-5.87,-8.56,10.839,3.994,0.029,0.178,Incorrect,-8.26,9.482,3.4,0.171,0.26,Acceptable (*),-8.33
-1UJ0,TPMVNRENK,9,helix,-6.23,-8.09,10.088,4.539,0.111,0.208,Incorrect,-7.93,11.014,4.939,0.074,0.177,Incorrect,-7.95
-2PUY,ARTKQTARKS,10,helix,-6.17,-7.67,12.049,6.825,0.0,0.126,Incorrect,-7.67,14.77,11.166,0.0,0.089,Incorrect,-7.67
-2AK5,RPPKPRPR,8,ppii,-6.62,-7.56,6.191,1.29,0.0,0.409,Incorrect,-7.57,5.754,1.36,0.0,0.412,Incorrect,-7.57
-1BC5,NWETF,5,sheet,-7.78,-8.3,6.35,2.161,0.226,0.398,Acceptable (*),-8.02,4.972,1.734,0.387,0.52,Medium (**),-8.03
-1D4T,KSLTIYAQVQK,11,helix,-8.44,-8.93,8.848,3.329,0.091,0.247,Incorrect,-8.41,17.558,6.669,0.018,0.085,Incorrect,-8.23
-3DXC,AVTPEERHLSKMQQNGYENPTYKFFEQM,28,helix,-9.08,-9.38,19.501,8.764,0.041,0.076,Incorrect,-8.8,19.852,8.687,0.0,0.061,Incorrect,-8.85
-1SE0,AIAYFIP,7,sheet,-9.44,-8.59,9.099,3.294,0.229,0.289,Acceptable (*),-8.28,6.84,2.467,0.257,0.378,Acceptable (*),-8.32
-3C3O,DEEALKQLAEWVS,13,helix,-10.02,-8.9,9.111,3.826,0.032,0.21,Incorrect,-8.76,11.403,4.847,0.032,0.159,Incorrect,-8.81
-1HC9,WRYYESSLLPYPD,13,helix,-11.87,-9.26,11.991,5.631,0.111,0.171,Incorrect,-8.74,11.645,5.432,0.111,0.177,Incorrect,-8.86
-1SHA,VPML,4,ppii,-9.35,-8.19,7.947,2.585,0.167,0.317,Acceptable (*),-8.16,4.155,1.259,0.167,0.52,Acceptable (*),-8.15
-1H9O,VPML,4,ppii,-8.8,-8.41,5.45,1.622,0.316,0.495,Medium (**),-8.22,6.949,2.09,0.158,0.366,Acceptable (*),-8.24
-1LM8,MLAYIPMDDDFQLR,14,helix,-9.14,-9.16,16.864,7.117,0.043,0.096,Incorrect,-8.74,17.157,6.958,0.064,0.102,Incorrect,-8.78
-1QJA,RLYHLPA,7,helix,-9.61,-8.41,10.475,2.956,0.1,0.234,Acceptable (*),-8.22,11.591,3.269,0.067,0.197,Incorrect,-8.14
-1QJB,ARSHYPA,7,helix,-9.08,-8.15,9.132,2.568,0.226,0.315,Acceptable (*),-7.95,10.421,2.915,0.032,0.214,Incorrect,-7.99
-1KNE,QTARS,5,helix,-7.64,-7.57,9.487,3.25,0.219,0.28,Acceptable (*),-7.45,11.809,4.097,0.125,0.195,Incorrect,-7.36
-1CP3,DVAD,4,helix,-13.15,-8.35,7.478,1.753,0.25,0.412,Acceptable (*),-8.31,8.899,2.088,0.107,0.308,Acceptable (*),-7.3
-1OKV,RRLIF,5,helix,-6.47,-7.59,7.291,2.129,0.043,0.317,Incorrect,-8.05,8.859,2.61,0.043,0.257,Incorrect,-8.05
-1URC,RKLFG,5,helix,-6.35,-8.39,6.781,2.068,0.13,0.362,Acceptable (*),-8.15,7.106,2.159,0.174,0.363,Acceptable (*),-8.14
-1RST,AWRHPQFGG,9,helix,-6.04,-8.87,9.974,3.635,0.036,0.201,Incorrect,-8.61,8.814,3.309,0.107,0.253,Acceptable (*),-8.61
-2DYH,WRQDID,6,helix,-8.18,-8.39,7.058,1.815,0.219,0.406,Acceptable (*),-8.46,6.118,1.587,0.219,0.45,Acceptable (*),-8.46
-3FDO,LTFEHYWAQLTS,12,helix,-8.69,-9.62,8.331,3.41,0.2,0.291,Acceptable (*),-9.31,8.417,3.503,0.1,0.253,Acceptable (*),-9.32
-2Z5T,ETFSDLWKLLP,11,helix,-10.68,-8.85,7.665,3.201,0.036,0.256,Incorrect,-8.62,7.867,3.333,0.0,0.236,Incorrect,-8.55
-1MA3,RHKLMFKT,8,helix,-6.62,-8.2,10.691,3.905,0.111,0.209,Acceptable (*),-7.95,10.226,3.726,0.111,0.22,Acceptable (*),-7.95
-3UAL,RSFEPFG,7,helix,-7.44,-8.51,9.734,2.72,0.143,0.27,Acceptable (*),-8.28,11.302,3.142,0.057,0.201,Incorrect,-8.17
-2GV2,FMEL,4,helix,-10.02,-8.11,8.04,2.264,0.071,0.301,Incorrect,-8.16,7.893,2.281,0.214,0.351,Acceptable (*),-8.15
-1CWE,QEEIP,5,ppii,-7.83,-8.11,5.058,1.651,0.238,0.476,Acceptable (*),-8.13,5.987,1.986,0.381,0.471,Medium (**),-8.12
-1DDV,TPPSPF,6,ppii,-8.59,-8.26,8.642,3.081,0.188,0.29,Acceptable (*),-8.18,6.972,2.48,0.25,0.372,Acceptable (*),-8.16
-1EG4,NMTPYRSPPPYVP,13,ppii,-7.78,-8.02,21.985,10.274,0.094,0.082,Incorrect,-7.9,20.482,9.593,0.062,0.078,Incorrect,-7.87
-1NX1,DAIDALSSDFT,11,helix,-7.83,-8.8,9.566,3.812,0.075,0.217,Incorrect,-8.43,11.159,4.313,0.025,0.167,Incorrect,-8.48
-1OAI,DSGFSFGSK,9,helix,-7.36,-8.38,8.222,3.397,0.097,0.259,Incorrect,-8.17,10.547,4.407,0.0,0.166,Incorrect,-8.13
-1T7F,GLLWDLLT,8,helix,-8.12,-8.73,5.408,2.006,0.069,0.38,Incorrect,-8.52,7.866,2.973,0.069,0.27,Incorrect,-8.53
-2BBA,NYLFSPNGPIARAW,14,helix,-7.5,-9.39,12.7,5.057,0.018,0.136,Incorrect,-7.72,10.603,4.312,0.089,0.196,Incorrect,-8.91
-2FMF,QDQVDDLLDSLGF,13,helix,-7.29,-8.33,7.472,3.361,0.045,0.259,Incorrect,-8.4,7.684,3.535,0.0,0.234,Incorrect,-8.44
-3EQS,TSFAEYWNLLS,11,helix,-11.32,-9.33,10.151,4.239,0.03,0.185,Incorrect,-8.99,7.369,2.974,0.121,0.298,Acceptable (*),-9.0
-1JWG,DEDLLHI,7,helix,-9.23,-8.55,9.955,3.677,0.033,0.199,Incorrect,-8.17,5.434,1.902,0.2,0.431,Acceptable (*),-8.17
-1CZY,PQQATDD,7,helix,-7.94,-8.15,8.608,2.754,0.114,0.279,Acceptable (*),-8.02,11.327,3.575,0.023,0.178,Incorrect,-8.07
-2QOS,LRYDSTAERLY,11,helix,-8.28,-8.92,10.024,3.207,0.075,0.224,Incorrect,-7.62,11.279,3.629,0.075,0.195,Incorrect,-7.6
-2R7G,PPTLHELYDL,10,ppii,-7.71,-8.75,13.036,4.417,0.04,0.147,Incorrect,-7.55,10.436,3.512,0.1,0.218,Acceptable (*),-7.52
-2VJ0,PKGWVTFE,8,sheet,-7.05,-8.62,5.01,1.902,0.538,0.555,Medium (**),-8.4,5.786,2.298,0.269,0.417,Acceptable (*),-8.27
-3P8F,GRCTKSIPPICFPD,14,ppii,-12.34,-9.94,15.952,5.952,0.0,0.094,Incorrect,-9.35,9.852,3.557,0.074,0.217,Incorrect,-9.49
-1LVM,ENLYFQ,6,helix,-5.99,-8.73,10.132,2.752,0.222,0.288,Acceptable (*),-7.26,10.477,2.837,0.241,0.285,Acceptable (*),-7.26
-3QKK,GRPRTTSFAE,10,helix,-11.04,-8.45,11.033,3.524,0.068,0.198,Incorrect,-8.19,14.356,4.558,0.0,0.119,Incorrect,-8.11
-1KL8,IPGKRTESFYECCKEPYPD,19,helix,-7.64,-9.46,14.409,6.353,0.059,0.123,Incorrect,-9.03,12.289,5.976,0.029,0.137,Incorrect,-9.28
+1X2R,LDEETGEFL,9,helix,-11.32,-9.12,5.952,1.834,0.233,0.435,Acceptable (*),-8.91,4.794,1.443,0.279,0.519,Acceptable (*),-8.9
+2FLU,AFFAQLQLDEETGEFL,16,helix,-10.97,-9.2,9.775,3.635,0.025,0.2,Incorrect,-8.97,16.765,5.048,0.0,0.095,Incorrect,-8.98
+2NL9,RPEIWIAQELRRIGDEFNAYYAR,23,helix,-11.87,-10.47,16.401,7.402,0.058,0.103,Incorrect,-9.52,16.28,7.343,0.014,0.09,Incorrect,-9.66
+6QG8,EEEQWAREIGAQLRRMADDL,20,helix,-11.75,-9.9,15.668,7.176,0.0,0.09,Incorrect,-8.33,14.591,6.673,0.021,0.108,Incorrect,-9.55
+1QZ7,EENPESILDEHVQRVMK,17,helix,-9.75,-9.15,14.394,6.408,0.027,0.113,Incorrect,-8.91,11.527,5.049,0.027,0.153,Incorrect,-9.02
+1TW6,AVPI,4,ppii,-8.94,-7.97,8.245,2.458,0.12,0.302,Acceptable (*),-7.77,8.334,2.505,0.16,0.311,Acceptable (*),-7.81
+1SFI,GRCTKSIPPICFPD,14,ppii,-13.64,-9.5,14.51,5.463,0.0,0.109,Incorrect,-9.1,9.362,3.422,0.053,0.222,Incorrect,-9.17
+3D9L,PSYSPTSP,8,ppii,-6.41,-7.96,7.925,3.068,0.094,0.274,Incorrect,-8.03,10.638,4.139,0.125,0.21,Incorrect,-8.06
+1MFG,EYLGLDVPV,9,helix,-5.87,-8.53,10.839,3.994,0.029,0.178,Incorrect,-8.31,9.482,3.4,0.171,0.26,Acceptable (*),-8.39
+1UJ0,TPMVNRENK,9,helix,-6.23,-8.12,10.088,4.539,0.111,0.208,Incorrect,-7.95,11.014,4.939,0.074,0.177,Incorrect,-7.97
+2PUY,ARTKQTARKS,10,helix,-6.17,-7.52,12.049,6.825,0.0,0.126,Incorrect,-7.53,14.77,11.166,0.0,0.089,Incorrect,-7.53
+2AK5,RPPKPRPR,8,ppii,-6.62,-7.42,6.191,1.29,0.0,0.409,Incorrect,-7.42,5.754,1.36,0.0,0.412,Incorrect,-7.42
+1BC5,NWETF,5,sheet,-7.78,-8.27,6.35,2.161,0.226,0.398,Acceptable (*),-7.99,4.972,1.734,0.387,0.52,Medium (**),-8.0
+1D4T,KSLTIYAQVQK,11,helix,-8.44,-8.92,8.848,3.329,0.091,0.247,Incorrect,-8.44,17.558,6.669,0.018,0.085,Incorrect,-8.24
+3DXC,AVTPEERHLSKMQQNGYENPTYKFFEQM,28,helix,-9.08,-9.41,19.501,8.764,0.041,0.076,Incorrect,-8.81,19.852,8.687,0.0,0.061,Incorrect,-8.84
+1SE0,AIAYFIP,7,sheet,-9.44,-8.51,9.099,3.294,0.229,0.289,Acceptable (*),-8.26,6.84,2.467,0.257,0.378,Acceptable (*),-8.29
+3C3O,DEEALKQLAEWVS,13,helix,-10.02,-9.01,9.111,3.826,0.032,0.21,Incorrect,-8.82,11.403,4.847,0.032,0.159,Incorrect,-8.85
+1HC9,WRYYESSLLPYPD,13,helix,-11.87,-9.26,11.991,5.631,0.111,0.171,Incorrect,-8.75,11.645,5.432,0.111,0.177,Incorrect,-8.89
+1SHA,VPML,4,ppii,-9.35,-8.17,7.947,2.585,0.167,0.317,Acceptable (*),-8.07,4.155,1.259,0.167,0.52,Acceptable (*),-8.05
+1H9O,VPML,4,ppii,-8.8,-8.34,5.45,1.622,0.316,0.495,Medium (**),-8.2,6.949,2.09,0.158,0.366,Acceptable (*),-8.2
+1LM8,MLAYIPMDDDFQLR,14,helix,-9.14,-9.18,16.864,7.117,0.043,0.096,Incorrect,-8.76,17.157,6.958,0.064,0.102,Incorrect,-8.78
+1QJA,RLYHLPA,7,helix,-9.61,-8.48,10.475,2.956,0.1,0.234,Acceptable (*),-8.28,11.591,3.269,0.067,0.197,Incorrect,-8.19
+1QJB,ARSHYPA,7,helix,-9.08,-8.13,9.132,2.568,0.226,0.315,Acceptable (*),-7.96,10.421,2.915,0.032,0.214,Incorrect,-7.99
+1KNE,QTARS,5,helix,-7.64,-7.49,9.487,3.25,0.219,0.28,Acceptable (*),-7.3,11.809,4.097,0.125,0.195,Incorrect,-7.19
+1CP3,DVAD,4,helix,-13.15,-8.42,7.478,1.753,0.25,0.412,Acceptable (*),-8.33,8.899,2.088,0.107,0.308,Acceptable (*),-7.11
+1OKV,RRLIF,5,helix,-6.47,-7.58,7.291,2.129,0.043,0.317,Incorrect,-8.03,8.859,2.61,0.043,0.257,Incorrect,-8.01
+1URC,RKLFG,5,helix,-6.35,-8.38,6.781,2.068,0.13,0.362,Acceptable (*),-8.14,7.106,2.159,0.174,0.363,Acceptable (*),-8.15
+1RST,AWRHPQFGG,9,helix,-6.04,-8.83,9.974,3.635,0.036,0.201,Incorrect,-8.61,8.814,3.309,0.107,0.253,Acceptable (*),-8.61
+2DYH,WRQDID,6,helix,-8.18,-8.42,7.058,1.815,0.219,0.406,Acceptable (*),-8.38,6.118,1.587,0.219,0.45,Acceptable (*),-8.39
+3FDO,LTFEHYWAQLTS,12,helix,-8.69,-9.71,8.331,3.41,0.2,0.291,Acceptable (*),-9.46,8.417,3.503,0.1,0.253,Acceptable (*),-9.47
+2Z5T,ETFSDLWKLLP,11,helix,-10.68,-8.91,7.665,3.201,0.036,0.256,Incorrect,-8.62,7.867,3.333,0.0,0.236,Incorrect,-8.59
+1MA3,RHKLMFKT,8,helix,-6.62,-8.21,10.691,3.905,0.111,0.209,Acceptable (*),-7.97,10.226,3.726,0.111,0.22,Acceptable (*),-7.97
+3UAL,RSFEPFG,7,helix,-7.44,-8.51,9.734,2.72,0.143,0.27,Acceptable (*),-8.31,11.302,3.142,0.057,0.201,Incorrect,-8.2
+2GV2,FMEL,4,helix,-10.02,-8.11,8.04,2.264,0.071,0.301,Incorrect,-8.09,7.893,2.281,0.214,0.351,Acceptable (*),-8.11
+1CWE,QEEIP,5,ppii,-7.83,-8.15,5.058,1.651,0.238,0.476,Acceptable (*),-8.11,5.987,1.986,0.381,0.471,Medium (**),-8.12
+1DDV,TPPSPF,6,ppii,-8.59,-8.17,8.642,3.081,0.188,0.29,Acceptable (*),-8.11,6.972,2.48,0.25,0.372,Acceptable (*),-8.09
+1EG4,NMTPYRSPPPYVP,13,ppii,-7.78,-8.08,21.985,10.274,0.094,0.082,Incorrect,-7.98,20.482,9.593,0.062,0.078,Incorrect,-7.94
+1NX1,DAIDALSSDFT,11,helix,-7.83,-8.81,9.566,3.812,0.075,0.217,Incorrect,-8.47,11.159,4.313,0.025,0.167,Incorrect,-8.56
+1OAI,DSGFSFGSK,9,helix,-7.36,-8.38,8.222,3.397,0.097,0.259,Incorrect,-8.24,10.547,4.407,0.0,0.166,Incorrect,-8.19
+1T7F,GLLWDLLT,8,helix,-8.12,-8.79,5.408,2.006,0.069,0.38,Incorrect,-8.59,7.866,2.973,0.069,0.27,Incorrect,-8.59
+2BBA,NYLFSPNGPIARAW,14,helix,-7.5,-9.44,12.7,5.057,0.018,0.136,Incorrect,-7.71,10.603,4.312,0.089,0.196,Incorrect,-8.98
+2FMF,QDQVDDLLDSLGF,13,helix,-7.29,-8.37,7.472,3.361,0.045,0.259,Incorrect,-8.4,7.684,3.535,0.0,0.234,Incorrect,-8.42
+3EQS,TSFAEYWNLLS,11,helix,-11.32,-9.41,10.151,4.239,0.03,0.185,Incorrect,-9.11,7.369,2.974,0.121,0.298,Acceptable (*),-9.11
+1JWG,DEDLLHI,7,helix,-9.23,-8.51,9.955,3.677,0.033,0.199,Incorrect,-8.2,5.434,1.902,0.2,0.431,Acceptable (*),-8.17
+1CZY,PQQATDD,7,helix,-7.94,-8.16,8.608,2.754,0.114,0.279,Acceptable (*),-7.99,11.327,3.575,0.023,0.178,Incorrect,-8.06
+2QOS,LRYDSTAERLY,11,helix,-8.28,-8.97,10.024,3.207,0.075,0.224,Incorrect,-7.55,11.279,3.629,0.075,0.195,Incorrect,-7.54
+2R7G,PPTLHELYDL,10,ppii,-7.71,-8.74,13.036,4.417,0.04,0.147,Incorrect,-7.33,10.436,3.512,0.1,0.218,Acceptable (*),-7.33
+2VJ0,PKGWVTFE,8,sheet,-7.05,-8.64,5.01,1.902,0.538,0.555,Medium (**),-8.43,5.786,2.298,0.269,0.417,Acceptable (*),-8.3
+3P8F,GRCTKSIPPICFPD,14,ppii,-12.34,-9.97,15.952,5.952,0.0,0.094,Incorrect,-9.44,9.852,3.557,0.074,0.217,Incorrect,-9.49
+1LVM,ENLYFQ,6,helix,-5.99,-8.72,10.132,2.752,0.222,0.288,Acceptable (*),-6.99,10.477,2.837,0.241,0.285,Acceptable (*),-6.99
+3QKK,GRPRTTSFAE,10,helix,-11.04,-8.42,11.033,3.524,0.068,0.198,Incorrect,-8.17,14.356,4.558,0.0,0.119,Incorrect,-8.09
+1KL8,IPGKRTESFYECCKEPYPD,19,helix,-7.64,-9.49,14.409,6.353,0.059,0.123,Incorrect,-9.0,12.289,5.976,0.029,0.137,Incorrect,-9.2

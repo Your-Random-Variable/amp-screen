@@ -299,6 +299,7 @@ def train_and_evaluate(
     ver3d_mask: Optional[np.ndarray] = None,
     physics_blend_weight: float = DEFAULT_PHYSICS_BLEND_WEIGHT,
     cyc_cov: Optional[np.ndarray] = None,
+    oof_out: Optional[Path] = None,
 ) -> dict:
     """
     Trains the Multi-Paradigm Base Suite + optional ESM-2 PCA(16) + Verified-3D Dual-Tower
@@ -479,7 +480,7 @@ def train_and_evaluate(
     lgb_metrics = calc_metrics(y, outer_oof["lgb"], "Regularized LightGBM (leaves=12, L2=10)")
     dl_metrics = calc_metrics(y, outer_oof["dl"], "Robust Target-Centered Deep ResNet")
     ver3d_metrics = (
-        calc_metrics(y, outer_oof["ver3d_et"], "Verified-3D Structural ExtraTrees Tower (128D)")
+        calc_metrics(y[ver3d_mask], outer_oof["ver3d_et"][ver3d_mask], f"Verified-3D Structural ExtraTrees Tower (Exact N={int(np.sum(ver3d_mask))})")
         if use_ver3d else None
     )
     forest_metrics = calc_metrics(y, y_pred_forest, "Forest-Dominant Prior (30% RF + 60% ET + 10% CB)")
@@ -496,8 +497,24 @@ def train_and_evaluate(
             y, y_pred_blended,
             f"ESM-2 Dual-Tower + Positive Ridge + HADDOCK Physics Blend (w={physics_blend_weight:.2f})"
         )
+        if use_ver3d:
+            exact_blended_metrics = calc_metrics(
+                y[ver3d_mask], y_pred_blended[ver3d_mask],
+                f"Full Dual-Tower + Physics Blend (Exact 3D N={int(np.sum(ver3d_mask))})"
+            )
+            exact_phys_metrics = calc_metrics(
+                y[ver3d_mask], phys_pkd_all[ver3d_mask],
+                f"HADDOCK Physics Only (Exact 3D N={int(np.sum(ver3d_mask))})"
+            )
+            exact_ml_metrics = calc_metrics(
+                y[ver3d_mask], y_pred_pos_ridge[ver3d_mask],
+                f"Pure ML Stack (Exact 3D N={int(np.sum(ver3d_mask))})"
+            )
+        else:
+            exact_blended_metrics = exact_phys_metrics = exact_ml_metrics = None
     else:
         blended_metrics = None
+        exact_blended_metrics = exact_phys_metrics = exact_ml_metrics = None
     print("=" * 110)
 
     # Fit final meta-learners on full outer OOF matrix (zero leakage)
@@ -572,6 +589,10 @@ def train_and_evaluate(
         "cv_pent_metrics": stacked_metrics,
         "cv_stacked_metrics": stacked_metrics,
         "cv_blended_metrics": blended_metrics,
+        "cv_exact3d_n": int(np.sum(ver3d_mask)) if use_ver3d else 0,
+        "cv_exact3d_blended_metrics": exact_blended_metrics,
+        "cv_exact3d_phys_metrics": exact_phys_metrics,
+        "cv_exact3d_ml_metrics": exact_ml_metrics,
         "cv_forest_prior_metrics": forest_metrics,
         "cv_pos_ridge_metrics": pos_ridge_metrics,
         "cv_simplex_metrics": simplex_metrics,
@@ -590,6 +611,20 @@ def train_and_evaluate(
     }
     joblib.dump(payload, str(out_model_path), compress=3)
     print(f"✔ Successfully saved Ensemble to: {out_model_path}")
+
+    if oof_out is not None and use_esm_plm:
+        oof_path = Path(oof_out)
+        ensure_dir(oof_path.parent)
+        np.savez_compressed(
+            str(oof_path),
+            y_pkd=y,
+            pos_ridge_pkd=y_pred_pos_ridge,
+            blended_pkd=y_pred_blended if physics_blend_weight > 0.0 else y_pred_pos_ridge,
+            ver3d_oof_pkd=outer_oof["ver3d_et"],
+            ver3d_mask=np.asarray(ver3d_mask if ver3d_mask is not None else np.zeros(len(y), dtype=bool), dtype=bool),
+            phys_pkd=phys_pkd_all if physics_blend_weight > 0.0 else _haddock_pkd_from_matrix(X),
+        )
+        print(f"✔ Saved nested OOF CV predictions to: {oof_path}")
 
     return payload
 
@@ -670,6 +705,7 @@ def main():
     parser.add_argument("--output", default=default_output, help="Output model path")
     parser.add_argument("--embeddings", default=default_emb, help="Cached ESM-2 embeddings .npz path")
     parser.add_argument("--physics-weight", type=float, default=DEFAULT_PHYSICS_BLEND_WEIGHT, help="HADDOCK physics blend weight")
+    parser.add_argument("--oof-out", default=None, help="Optional .npz path to save nested outer-fold OOF predictions")
     args = parser.parse_args()
 
     data_path = Path(args.data)
@@ -690,10 +726,12 @@ def main():
     y = df[y_col].values
 
     groups = df["receptor_family"].values if "receptor_family" in df.columns else None
-    ver3d_mask = (
-        (df["structure_class"] == "verified_hetero_peptide_3d").values
-        if "structure_class" in df.columns else None
-    )
+    if "feature_derivation" in df.columns:
+        ver3d_mask = (df["feature_derivation"] == "Exact 3D Coordinates (wwPDB Crystallographic)").values
+    elif "structure_class" in df.columns:
+        ver3d_mask = (df["structure_class"] == "verified_hetero_peptide_3d").values
+    else:
+        ver3d_mask = None
     pep_emb, rec_emb = _load_or_compute_esm_embeddings(df, Path(args.embeddings))
 
     pdb_dir = Path(__file__).resolve().parent / "data" / "pdb_cache"
@@ -725,6 +763,7 @@ def main():
         ver3d_mask=ver3d_mask,
         physics_blend_weight=args.physics_weight,
         cyc_cov=cyc_cov,
+        oof_out=Path(args.oof_out) if args.oof_out else None,
     )
 
 

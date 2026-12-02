@@ -277,105 +277,110 @@ def _predict_shipped_ensemble(bundle, X_96, pep_emb, rec_emb, cyc_cov, w_phys=0.
 
 
 def run_grouped_cv_ablations(df_tr, pep_tr, rec_tr):
-    print("\n=== 2. 1,451-COMPLEX GROUPED-CV ABLATIONS & OOF WITHIN-FAMILY ===", flush=True)
+    print("\n=== 2. 1,451-COMPLEX & EXACT-3D GROUPED-CV ABLATIONS & OOF WITHIN-FAMILY ===", flush=True)
     X_96 = df_tr[FEATURE_NAMES].values.astype(float)
     y_pkd = df_tr["experimental_pkd"].values.astype(float)
     y_dg = -RT_LN10 * y_pkd
     groups = df_tr["receptor_family"].values
-    ver3d_mask = (df_tr["structure_class"] == "verified_hetero_peptide_3d").values
+    exact_mask = (df_tr["feature_derivation"] == "Exact 3D Coordinates (wwPDB Crystallographic)").values
     seq_idx = [FEATURE_NAMES.index(f) for f in SEQUENCE_ONLY_FEATURES]
+
+    # Exact outer-fold 5x4 nested GroupKFold OOF predictions from train_ml_model.py
+    oof_npz = np.load("benchmarks/training_cv_oof_v140.npz")
+    oof_ml_dg = -RT_LN10 * oof_npz["pos_ridge_pkd"]
+    oof_blend_dg = -RT_LN10 * oof_npz["blended_pkd"]
+    oof_ver3d_dg = -RT_LN10 * oof_npz["ver3d_oof_pkd"]
+    phys_dg = -RT_LN10 * oof_npz["phys_pkd"]
+
+    from train_ml_model import _fit_base_suite, _make_cv_splitter
+    splits_gen, _ = _make_cv_splitter(X_96, y_pkd, groups, n_splits=5)
+    splits = list(splits_gen)
+
+    oof_preds_all = {
+        "Mean Baseline (N=1,451)": np.zeros(len(y_dg)),
+        "37D Seq-Only (N=1,451)": np.zeros(len(y_dg)),
+        "Peptide-Only 53D (N=1,451)": np.zeros(len(y_dg)),
+        "ESM-2 Only 32D (N=1,451)": np.zeros(len(y_dg)),
+        "Tower A 71D (N=1,451)": np.zeros(len(y_dg)),
+        "Pure ML Stack w=0 (N=1,451, Exact 5x4 OOF)": oof_ml_dg,
+        "Full Dual-Tower + Physics w=0.25 (N=1,451, Exact 5x4 OOF)": oof_blend_dg,
+    }
+
+    # Evaluate sequence / PLM ablations on identical outer GroupKFold splits and base suite weights
     pdb_dir = Path("data/pdb_cache")
     cyc_cov_rows = []
     for _, row in df_tr.iterrows():
         pid = str(row["pdb_id"]).strip()
         rc = str(row["_receptor_chain"]).strip() if "_receptor_chain" in df_tr.columns and pd.notna(row["_receptor_chain"]) else "A"
         pc = str(row["_peptide_chain"]).strip() if "_peptide_chain" in df_tr.columns and pd.notna(row["_peptide_chain"]) else "B"
-        p_found = None
-        for cname in (f"{pid.upper()}.pdb", f"{pid.upper()}.cif", f"{pid.lower()}.pdb", f"{pid.lower()}.cif"):
-            cand = pdb_dir / cname
-            if cand.exists():
-                p_found = cand
-                break
-        if p_found is not None:
-            cyc_cov_rows.append(detect_cyclic_and_covalent_flags(p_found, receptor_chain=rc, peptide_chain=pc))
-        else:
-            cyc_cov_rows.append((0.0, 0.0))
+        p_found = next((pdb_dir / f"{fn}.{e}" for fn in (pid.upper(), pid.lower()) for e in ("pdb", "cif") if (pdb_dir / f"{fn}.{e}").exists()), None)
+        cyc_cov_rows.append(detect_cyclic_and_covalent_flags(p_found, receptor_chain=rc, peptide_chain=pc) if p_found else (0.0, 0.0))
     cyc_cov = np.asarray(cyc_cov_rows, dtype=float)
 
-    gkf = GroupKFold(n_splits=5)
-    oof_preds = {
-        "Mean Baseline": np.zeros(len(y_dg)),
-        "HADDOCK Physics Only": np.clip(0.0362 * X_96[:, FEATURE_NAMES.index("haddock_score")] - 6.83, -15.0, -2.0),
-        "37D Seq-Only": np.zeros(len(y_dg)),
-        "Peptide-Only 53D": np.zeros(len(y_dg)),
-        "ESM-2 Only 32D": np.zeros(len(y_dg)),
-        "Tower A 71D": np.zeros(len(y_dg)),
-        "Tower B 130D": np.zeros(len(y_dg)),
-        "Pure ML Stack (w=0)": np.zeros(len(y_dg)),
-        "Full Dual-Tower + Physics (w=0.25)": np.zeros(len(y_dg)),
-    }
+    def _fit_suite_avg(Xtr, ytr, gtr, Xva, fi):
+        suite = _fit_base_suite(Xtr, ytr, g_tr=gtr, seed=42 + fi, dl_epochs=50, use_internal_val=True)
+        return 0.15 * suite["rf"].predict(Xva) + 0.15 * suite["et"].predict(Xva) + 0.35 * suite["cb"].predict(Xva) + 0.35 * suite["lgb"].predict(Xva)
 
-    def _fast_fit_pred(Xtr, ytr, Xva):
-        rf = RandomForestRegressor(n_estimators=300, max_depth=12, min_samples_leaf=3, max_features=0.3, random_state=42, n_jobs=-1).fit(Xtr, ytr)
-        et = ExtraTreesRegressor(n_estimators=300, max_depth=12, min_samples_leaf=3, max_features=0.3, random_state=42, n_jobs=-1).fit(Xtr, ytr)
-        cb_m = cb.CatBoostRegressor(iterations=450, learning_rate=0.02, depth=5, l2_leaf_reg=5, subsample=0.8, random_seed=42, verbose=0).fit(Xtr, ytr)
-        lgb_m = lgb.LGBMRegressor(n_estimators=300, learning_rate=0.02, num_leaves=12, min_child_samples=30, colsample_bytree=0.35, reg_lambda=10.0, random_state=42, verbose=-1, n_jobs=-1).fit(Xtr, ytr)
-        return 0.10 * rf.predict(Xva) + 0.15 * et.predict(Xva) + 0.35 * cb_m.predict(Xva) + 0.40 * lgb_m.predict(Xva)
-
-    for fold_idx, (tr, va) in enumerate(gkf.split(X_96, y_pkd, groups), 1):
-        oof_preds["Mean Baseline"][va] = float(np.mean(y_dg[tr]))
+    for fold_idx, (tr, va) in enumerate(splits, 1):
+        oof_preds_all["Mean Baseline (N=1,451)"][va] = float(np.mean(y_dg[tr]))
 
         pca_p = PCA(n_components=16, random_state=42).fit(pep_tr[tr])
         pca_r = PCA(n_components=16, random_state=42).fit(rec_tr[tr])
         zp_tr, zp_va = pca_p.transform(pep_tr[tr]), pca_p.transform(pep_tr[va])
         zr_tr, zr_va = pca_r.transform(rec_tr[tr]), pca_r.transform(rec_tr[va])
 
-        oof_preds["37D Seq-Only"][va] = -RT_LN10 * _fast_fit_pred(X_96[tr][:, seq_idx], y_pkd[tr], X_96[va][:, seq_idx])
-        oof_preds["Peptide-Only 53D"][va] = -RT_LN10 * _fast_fit_pred(np.hstack([X_96[tr][:, seq_idx], zp_tr]), y_pkd[tr], np.hstack([X_96[va][:, seq_idx], zp_va]))
-        oof_preds["ESM-2 Only 32D"][va] = -RT_LN10 * _fast_fit_pred(np.hstack([zp_tr, zr_tr]), y_pkd[tr], np.hstack([zp_va, zr_va]))
+        oof_preds_all["37D Seq-Only (N=1,451)"][va] = -RT_LN10 * _fit_suite_avg(X_96[tr][:, seq_idx], y_pkd[tr], groups[tr], X_96[va][:, seq_idx], fold_idx)
+        oof_preds_all["Peptide-Only 53D (N=1,451)"][va] = -RT_LN10 * _fit_suite_avg(np.hstack([X_96[tr][:, seq_idx], zp_tr]), y_pkd[tr], groups[tr], np.hstack([X_96[va][:, seq_idx], zp_va]), fold_idx)
+        oof_preds_all["ESM-2 Only 32D (N=1,451)"][va] = -RT_LN10 * _fit_suite_avg(np.hstack([zp_tr, zr_tr]), y_pkd[tr], groups[tr], np.hstack([zp_va, zr_va]), fold_idx)
 
         Xa_tr = np.hstack([X_96[tr][:, seq_idx], zp_tr, zr_tr, cyc_cov[tr]])
         Xa_va = np.hstack([X_96[va][:, seq_idx], zp_va, zr_va, cyc_cov[va]])
-        pred_a = _fast_fit_pred(Xa_tr, y_pkd[tr], Xa_va)
-        oof_preds["Tower A 71D"][va] = -RT_LN10 * pred_a
-
-        Xb_tr = np.hstack([X_96[tr][ver3d_mask[tr]], zp_tr[ver3d_mask[tr]], zr_tr[ver3d_mask[tr]], cyc_cov[tr][ver3d_mask[tr]]])
-        Xb_va = np.hstack([X_96[va], zp_va, zr_va, cyc_cov[va]])
-        ver_et = ExtraTreesRegressor(n_estimators=500, max_depth=12, min_samples_leaf=2, max_features=0.3, random_state=42, n_jobs=-1).fit(Xb_tr, y_pkd[tr][ver3d_mask[tr]])
-        pred_b = ver_et.predict(Xb_va)
-        oof_preds["Tower B 130D"][va] = -RT_LN10 * pred_b
-
-        pred_stack = 0.66 * pred_a + 0.34 * pred_b
-        oof_preds["Pure ML Stack (w=0)"][va] = -RT_LN10 * np.clip(pred_stack, 3.5, 12.0)
-
-        phys_pkd_va = -np.clip(0.0362 * X_96[va][:, FEATURE_NAMES.index("haddock_score")] - 6.83, -15.0, -2.0) / RT_LN10
-        pred_blend = np.clip(0.75 * np.clip(pred_stack, 3.5, 12.0) + 0.25 * phys_pkd_va, 3.5, 12.0)
-        oof_preds["Full Dual-Tower + Physics (w=0.25)"][va] = -RT_LN10 * pred_blend
+        oof_preds_all["Tower A 71D (N=1,451)"][va] = -RT_LN10 * _fit_suite_avg(Xa_tr, y_pkd[tr], groups[tr], Xa_va, fold_idx)
         print(f"  CV Fold {fold_idx}/5 done", flush=True)
 
-    cv_summary = {}
-    for k, pdg in oof_preds.items():
-        r_v = float(pearsonr(y_dg, pdg)[0]) if np.std(pdg) > 1e-8 else 0.0
-        rho_v = float(spearmanr(y_dg, pdg)[0]) if np.std(pdg) > 1e-8 else 0.0
-        mae_v = float(np.mean(np.abs(y_dg - pdg)))
-        rmse_v = float(np.sqrt(np.mean((y_dg - pdg) ** 2)))
-        cv_summary[k] = {"r": round(r_v, 3), "rho": round(rho_v, 3), "mae": round(mae_v, 2), "rmse": round(rmse_v, 2)}
-        print(f"  [GroupKFold N=1451] {k:36s}: r={r_v:.3f}, rho={rho_v:.3f}, MAE={mae_v:.2f}, RMSE={rmse_v:.2f}")
+    # Also compute Mean Baseline specifically restricted to exact_mask rows under identical folds
+    mean_exact = np.zeros(len(y_dg))
+    for _, (tr, va) in enumerate(splits, 1):
+        tr_ex = tr[exact_mask[tr]]
+        mean_exact[va] = float(np.mean(y_dg[tr_ex])) if len(tr_ex) else float(np.mean(y_dg[tr]))
 
-    # OOF Within-family Spearman rho on multi-member families (n >= 2)
-    full_pred = oof_preds["Full Dual-Tower + Physics (w=0.25)"]
-    df_tmp = pd.DataFrame({"fam": groups, "y": y_dg, "p": full_pred})
+    exact_3d_preds = {
+        f"Mean Baseline (Exact 3D N={int(exact_mask.sum())})": (y_dg[exact_mask], mean_exact[exact_mask]),
+        f"HADDOCK Physics Only (Exact 3D N={int(exact_mask.sum())})": (y_dg[exact_mask], phys_dg[exact_mask]),
+        f"Tower B 130D (Exact 3D N={int(exact_mask.sum())})": (y_dg[exact_mask], oof_ver3d_dg[exact_mask]),
+        f"Pure ML Stack w=0 (Exact 3D N={int(exact_mask.sum())})": (y_dg[exact_mask], oof_ml_dg[exact_mask]),
+        f"Full Dual-Tower + Physics w=0.25 (Exact 3D N={int(exact_mask.sum())})": (y_dg[exact_mask], oof_blend_dg[exact_mask]),
+    }
+
+    def _summarize_dict(d):
+        out_d = {}
+        for k, pair in d.items():
+            yt, pdg = pair if isinstance(pair, tuple) else (y_dg, pair)
+            r_v = float(pearsonr(yt, pdg)[0]) if np.std(pdg) > 1e-8 else 0.0
+            rho_v = float(spearmanr(yt, pdg)[0]) if np.std(pdg) > 1e-8 else 0.0
+            mae_v = float(np.mean(np.abs(yt - pdg)))
+            rmse_v = float(np.sqrt(np.mean((yt - pdg) ** 2)))
+            out_d[k] = {"n": int(len(yt)), "r": round(r_v, 3), "rho": round(rho_v, 3), "mae": round(mae_v, 2), "rmse": round(rmse_v, 2)}
+            print(f"  [GroupKFold] {k:58s}: r={r_v:.3f}, rho={rho_v:.3f}, MAE={mae_v:.2f}, RMSE={rmse_v:.2f}")
+        return out_d
+
+    cv_summary = _summarize_dict(oof_preds_all)
+    cv_summary["exact_3d_subset"] = _summarize_dict(exact_3d_preds)
+
+    # OOF Within-family Spearman rho on multi-member families (n >= 2) using deployed w=0.25 exact 5x4 OOF
+    df_tmp = pd.DataFrame({"fam": groups, "y": y_dg, "p_blend": oof_blend_dg, "p_ml": oof_ml_dg})
     fam_rhos = []
     n_fams_ge2, n_rows_ge2 = 0, 0
-    y_dm, p_dm = [], []
+    y_dm, p_dm, pml_dm = [], [], []
     for fam, grp in df_tmp.groupby("fam"):
         if len(grp) >= 2:
             n_fams_ge2 += 1
             n_rows_ge2 += len(grp)
             y_dm.append(grp["y"].values - grp["y"].mean())
-            p_dm.append(grp["p"].values - grp["p"].mean())
-            if np.std(grp["y"]) > 1e-8 and np.std(grp["p"]) > 1e-8:
-                fam_rhos.append(float(spearmanr(grp["y"], grp["p"])[0]))
+            p_dm.append(grp["p_blend"].values - grp["p_blend"].mean())
+            pml_dm.append(grp["p_ml"].values - grp["p_ml"].mean())
+            if np.std(grp["y"]) > 1e-8 and np.std(grp["p_blend"]) > 1e-8:
+                fam_rhos.append(float(spearmanr(grp["y"], grp["p_blend"])[0]))
     within_oof_r = float(pearsonr(np.concatenate(y_dm), np.concatenate(p_dm))[0])
     within_oof_rho = float(spearmanr(np.concatenate(y_dm), np.concatenate(p_dm))[0])
     cv_summary["training_oof_within_family"] = {
