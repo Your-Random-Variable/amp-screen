@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 from pathlib import Path
 
-from amp_screen.membrane_scorer import (
+from pepgroove.membrane_scorer import (
     WIMLEY_WHITE_INTERFACIAL,
     WIMLEY_WHITE_OCTANOL,
     EISENBERG_CONSENSUS,

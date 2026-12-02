@@ -18,14 +18,14 @@ import gemmi
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from amp_screen.ml_scorer import (
+from pepgroove.ml_scorer import (
     FEATURE_NAMES,
     RT_LN10,
     extract_structural_fingerprint,
     extract_complex_features,
 )
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.amp_analyzer import (
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.amp_analyzer import (
     analyze_cocomplex_contacts,
     calculate_net_charge,
     calculate_hydrophobic_moment,
@@ -33,14 +33,14 @@ from amp_screen.amp_analyzer import (
     calculate_isoelectric_point,
     clean_sequence,
 )
-from amp_screen.utils import AA_3TO1
+from pepgroove.utils import AA_3TO1
 
 EXT_AA = dict(AA_3TO1)
 EXT_AA.update({"PTR": "Y", "SEP": "S", "TPO": "T", "MSE": "M", "KCX": "K", "CSO": "C"})
 
 PDB_CACHE = REPO_ROOT / "data" / "pdb_cache"
 PPB_RAW = Path("/home/lab202/.gemini/antigravity/brain/1108ab5b-a8c0-47a3-8817-4210f3bed379/scratch/ppb_affinity_raw.csv")
-TRAIN_CSV = REPO_ROOT / "amp_screen" / "data" / "pdbbind_peptide_affinity_dataset.csv"
+TRAIN_CSV = REPO_ROOT / "pepgroove" / "data" / "pdbbind_peptide_affinity_dataset.csv"
 EXT_CSV = REPO_ROOT / "benchmarks" / "external_test_set" / "external_benchmark_results.csv"
 OUT_CSV = REPO_ROOT / "data" / "ppb_verified_peptide_3d.csv"
 

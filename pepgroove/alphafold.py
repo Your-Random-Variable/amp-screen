@@ -1,5 +1,5 @@
 """
-AlphaFold Integration Module for AMP-Screen.
+AlphaFold Integration Module for PepGroove.
 Enables end-to-end AlphaFold workflows for unknown peptides and targets:
 1. Fetch AlphaFold predicted receptor structures from AlphaFold Database (AFDB / EBI).
 2. Generate AlphaFold-Multimer & AlphaFold 3 input files (paired FASTA, AF3 JSON, ColabFold runners).
@@ -17,10 +17,10 @@ from typing import Dict, Any, Optional, List, Tuple, Union
 import gemmi
 import numpy as np
 
-from amp_screen.utils import logger, ensure_dir, clean_sequence, AA_3TO1
-from amp_screen.receptor_prep import clean_receptor_pdb
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.amp_analyzer import (
+from pepgroove.utils import logger, ensure_dir, clean_sequence, AA_3TO1
+from pepgroove.receptor_prep import clean_receptor_pdb
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.amp_analyzer import (
     analyze_cocomplex_contacts,
     calculate_net_charge,
     calculate_hydrophobic_moment,
@@ -28,7 +28,7 @@ from amp_screen.amp_analyzer import (
     calculate_boman_index,
     predict_hemolytic_risk_and_selectivity
 )
-from amp_screen.ml_scorer import MLPeptideScorer
+from pepgroove.ml_scorer import MLPeptideScorer
 
 
 # ---------------------------------------------------------------------------
@@ -59,7 +59,7 @@ def fetch_alphafold_target(
     ensure_dir(out_pdb.parent)
 
     api_url = f"https://alphafold.ebi.ac.uk/api/prediction/{uid}"
-    req = urllib.request.Request(api_url, headers={"User-Agent": "AMP-Screen/1.12.1"})
+    req = urllib.request.Request(api_url, headers={"User-Agent": "PepGroove/1.14.0"})
 
     logger.info(f"Querying AlphaFold Database for UniProt accession: {uid}...")
     try:
@@ -79,7 +79,7 @@ def fetch_alphafold_target(
     global_plddt = float(entry.get("globalMetricValue", 0.0))
     logger.info(f"Downloading AlphaFold structure from {pdb_url} (Global pLDDT: {global_plddt:.1f})...")
 
-    dl_req = urllib.request.Request(pdb_url, headers={"User-Agent": "AMP-Screen/1.12.1"})
+    dl_req = urllib.request.Request(pdb_url, headers={"User-Agent": "PepGroove/1.14.0"})
     try:
         with urllib.request.urlopen(dl_req, timeout=30) as resp:
             raw_pdb = resp.read().decode("utf-8")
@@ -128,7 +128,7 @@ def fetch_uniprot_sequence(uniprot_id: str) -> Tuple[str, str]:
     """
     uid = uniprot_id.strip().upper()
     url = f"https://rest.uniprot.org/uniprotkb/{uid}.fasta"
-    req = urllib.request.Request(url, headers={"User-Agent": "AMP-Screen/1.12.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "PepGroove/1.14.0"})
     with urllib.request.urlopen(req, timeout=15) as resp:
         text = resp.read().decode("utf-8").strip()
     lines = text.split("\n")

@@ -31,15 +31,15 @@ def verify_wheel_archive(wheel_path: Path):
     with zipfile.ZipFile(str(wheel_path), "r") as z:
         names = z.namelist()
         
-    has_model = any("amp_screen/data/trained_complex_ensemble.joblib" in n for n in names)
-    has_dataset = any("amp_screen/data/pdbbind_peptide_affinity_dataset.csv" in n for n in names)
-    has_manifest = any("amp_screen/data/training_set_source_manifest.csv" in n for n in names)
-    has_init = any("amp_screen/data/__init__.py" in n for n in names)
+    has_model = any("pepgroove/data/trained_complex_ensemble.joblib" in n for n in names)
+    has_dataset = any("pepgroove/data/pdbbind_peptide_affinity_dataset.csv" in n for n in names)
+    has_manifest = any("pepgroove/data/training_set_source_manifest.csv" in n for n in names)
+    has_init = any("pepgroove/data/__init__.py" in n for n in names)
     
-    assert has_model, "Wheel archive is missing 'amp_screen/data/trained_complex_ensemble.joblib'!"
-    assert has_dataset, "Wheel archive is missing 'amp_screen/data/pdbbind_peptide_affinity_dataset.csv'!"
-    assert has_manifest, "Wheel archive is missing 'amp_screen/data/training_set_source_manifest.csv'!"
-    assert has_init, "Wheel archive is missing 'amp_screen/data/__init__.py'!"
+    assert has_model, "Wheel archive is missing 'pepgroove/data/trained_complex_ensemble.joblib'!"
+    assert has_dataset, "Wheel archive is missing 'pepgroove/data/pdbbind_peptide_affinity_dataset.csv'!"
+    assert has_manifest, "Wheel archive is missing 'pepgroove/data/training_set_source_manifest.csv'!"
+    assert has_init, "Wheel archive is missing 'pepgroove/data/__init__.py'!"
     print("✔ Archive inspection: Pre-trained model (15 MB), dataset CSV, source manifest CSV, and __init__.py verified in wheel.")
 
 
@@ -68,8 +68,8 @@ def verify_wheel_installation_in_clean_venv(wheel_path: Path):
 import sys
 import pandas as pd
 from pathlib import Path
-from amp_screen.utils import get_default_model_path, get_default_dataset_path, get_default_manifest_path
-from amp_screen.ml_scorer import MLPeptideScorer
+from pepgroove.utils import get_default_model_path, get_default_dataset_path, get_default_manifest_path
+from pepgroove.ml_scorer import MLPeptideScorer
 
 # 1. Assert resource paths resolve inside installed package
 m_path = get_default_model_path()

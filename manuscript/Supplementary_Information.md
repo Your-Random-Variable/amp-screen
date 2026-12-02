@@ -1,19 +1,18 @@
-# Supplementary Information: AMP-Screen
+# Supplementary Information: PepGroove (`v1.14.0`)
 
-**Title:** AMP-Screen: a high-throughput Cartesian docking, cavity discovery, and calibrated ensemble affinity scoring framework for protein–peptide therapeutics  
+**Title:** PepGroove: CPU-Only Rigid-Conformer Groove Docking and Cross-Target Binding Free-Energy Estimation for Protein–Peptide Complexes  
 **Author:** Ankur Singh  
-**Journal:** *Bioinformatics* (Oxford Academic)  
 
 ---
 
-## Supplementary Note S1: 96-Dimensional Physical Feature Space
+## Supplementary Note S1: 96-Dimensional Complex Descriptor Space & 37D Sequence Subset
 
-The 96-dimensional physical descriptor vector is categorized into the following biophysical, physical chemistry, and geometric feature blocks:
+The 96-dimensional complex descriptor vector (`pepgroove.ml_scorer.FEATURE_NAMES`) is divided into 37 strictly sequence-intrinsic descriptors (`SEQUENCE_ONLY_FEATURES`, zero 3D or `E_HADDOCK` terms) used in Tower A, plus 59 crystal/docked structural descriptors added in Tower B (`130D` = `96D` + `32D` ESM-2 PCA-16 + `2D` cyclic/covalent topology flags):
 
 1. **Intermolecular Element-Pair Contacts ($2 \times 10 = 20$ features):**
    - Distance bins for 10 atomic element pairs: $(\text{C-C}, \text{C-N}, \text{C-O}, \text{C-S}, \text{N-N}, \text{N-O}, \text{N-S}, \text{O-O}, \text{O-S}, \text{S-S})$.
-   - Shell 1 (Close): $r \le 4.0\text{ \AA}$ (normalized by peptide length $L$).
-   - Shell 2 (Medium): $4.0 < r \le 8.0\text{ \AA}$ (normalized by $L$).
+   - Shell 1 (Close): $d \le 4.0\text{ \AA}$ (normalized by peptide heavy-atom count $N_{\text{pep}}$).
+   - Shell 2 (Medium): $4.0 < d \le 8.0\text{ \AA}$ (normalized by peptide heavy-atom count $N_{\text{pep}}$).
 
 2. **HADDOCK 2.4 Force Field Terms (6 features):**
    - $E_{\text{vdw}}$ (van der Waals Lennard-Jones 12-6).

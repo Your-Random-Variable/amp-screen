@@ -7,13 +7,13 @@ import unittest
 import gemmi
 import numpy as np
 
-from amp_screen.lead_optimizer import (
+from pepgroove.lead_optimizer import (
     relax_complex_interface,
     mutate_peptide_residue,
     LeadOptimizer,
     HAS_OPENBABEL
 )
-from amp_screen.physics_engine import calculate_haddock_physics_score
+from pepgroove.physics_engine import calculate_haddock_physics_score
 
 
 class TestLeadOptimizer(unittest.TestCase):

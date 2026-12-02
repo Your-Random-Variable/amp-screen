@@ -8,7 +8,7 @@ include pyproject.toml
 include setup.py
 include requirements.txt
 include environment.yml
-recursive-include amp_screen/data *
+recursive-include pepgroove/data *
 recursive-include data *.py *.json *.md
 recursive-include benchmarks *.pdb *.csv
 recursive-include examples *

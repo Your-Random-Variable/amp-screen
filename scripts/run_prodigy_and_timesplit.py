@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-External Baselines & Provenance Audit for AMP-Screen (v1.13.0):
+External Baselines & Provenance Audit for AMP-Screen (v1.14.0):
   1. Run PRODIGY (prodigy-prot 2.5.1) across all 52 external benchmark PDBs,
      compute Cohort 1-4 metrics with 2,000-resample bootstrap 95% CIs and
      Steiger's Z-test against AMP-Screen (Crystal & De Novo Docked).
@@ -23,7 +23,7 @@ from scipy.stats import pearsonr, spearmanr
 from scripts.run_reviewer_controls import bootstrap_ci, steiger_z_and_boot_diff
 
 EXT_DIR = Path("benchmarks/external_test_set")
-DATA_CSV = Path("amp_screen/data/pdbbind_peptide_affinity_dataset.csv")
+DATA_CSV = Path("pepgroove/data/pdbbind_peptide_affinity_dataset.csv")
 OUT_JSON = Path("benchmarks/prodigy_and_audit_report.json")
 
 

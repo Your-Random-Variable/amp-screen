@@ -30,8 +30,8 @@ from scipy.optimize import minimize
 import gemmi
 from tqdm import tqdm
 
-from amp_screen.utils import logger, ensure_dir
-from amp_screen.physics_engine import (
+from pepgroove.utils import logger, ensure_dir
+from pepgroove.physics_engine import (
     HEAVY_ATOM_CHARGES,
     VDW_PARAMS
 )

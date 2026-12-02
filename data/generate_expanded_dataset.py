@@ -28,7 +28,7 @@ import urllib.error
 import numpy as np
 import pandas as pd
 
-from amp_screen.amp_analyzer import (
+from pepgroove.amp_analyzer import (
     calculate_net_charge,
     calculate_hydrophobic_moment,
     calculate_boman_index,
@@ -36,18 +36,18 @@ from amp_screen.amp_analyzer import (
     clean_sequence,
     analyze_cocomplex_contacts
 )
-from amp_screen.ml_scorer import (
+from pepgroove.ml_scorer import (
     FEATURE_NAMES,
     ELEMENT_PAIRS,
     extract_structural_fingerprint,
     extract_complex_features
 )
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.utils import AA_3TO1
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.utils import AA_3TO1
 import gemmi
 
-OUT_CSV = Path(__file__).resolve().parent.parent / "amp_screen" / "data" / "pdbbind_peptide_affinity_dataset.csv"
-MANIFEST_CSV = Path(__file__).resolve().parent.parent / "amp_screen" / "data" / "training_set_source_manifest.csv"
+OUT_CSV = Path(__file__).resolve().parent.parent / "pepgroove" / "data" / "pdbbind_peptide_affinity_dataset.csv"
+MANIFEST_CSV = Path(__file__).resolve().parent.parent / "pepgroove" / "data" / "training_set_source_manifest.csv"
 DEFAULT_CACHE_DIR = Path(__file__).resolve().parent / "pdb_cache"
 BENCHMARKS_DIR = Path(__file__).resolve().parent.parent / "benchmarks"
 

@@ -1,34 +1,19 @@
-"""
-AF-AMP-Screen / AMP-Screen: High-Throughput AlphaFold & Biophysics-Grounded Protein-Peptide Virtual Screening.
-7-Ray PSP Multi-Pocket Blind Docking, Physics Engine, & In Silico Lead Optimizer.
-"""
+"""Backwards-compatibility shim aliasing legacy ``amp_screen`` imports to ``pepgroove``."""
 
-__version__ = "1.13.0"
-__author__ = "Ankur Singh"
+import importlib
+import pkgutil
+import sys
 
-from amp_screen.alphafold import (
-    fetch_alphafold_target,
-    fetch_uniprot_sequence,
-    prepare_alphafold_multimer_inputs,
-    score_alphafold_complex
-)
-from amp_screen.structure_builder import (
-    build_biophysical_peptide,
-    fold_peptide,
-    batch_fold_peptides,
-    predict_secondary_structure_propensity,
-    fetch_rcsb_pdb
-)
+import pepgroove as _pg
 
-__all__ = [
-    "__version__",
-    "fetch_alphafold_target",
-    "fetch_uniprot_sequence",
-    "prepare_alphafold_multimer_inputs",
-    "score_alphafold_complex",
-    "build_biophysical_peptide",
-    "fold_peptide",
-    "batch_fold_peptides",
-    "predict_secondary_structure_propensity",
-    "fetch_rcsb_pdb",
-]
+__version__ = _pg.__version__
+__author__ = _pg.__author__
+__all__ = list(_pg.__all__)
+
+for _importer, _modname, _ispkg in pkgutil.walk_packages(_pg.__path__, prefix="pepgroove."):
+    _sub = _modname.replace("pepgroove.", "amp_screen.", 1)
+    _mod = importlib.import_module(_modname)
+    sys.modules[_sub] = _mod
+    setattr(sys.modules[__name__], _modname.split(".")[-1], _mod)
+
+from pepgroove import *  # noqa: F401,F403,E402

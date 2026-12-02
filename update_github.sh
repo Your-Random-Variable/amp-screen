@@ -6,7 +6,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"
 
 echo "==========================================="
-echo "   AMP-Screen GitHub Update Script"
+echo "   PepGroove GitHub Update Script"
 echo "==========================================="
 
 # Ensure origin remote is configured (preserves custom user/fork remote if already present)

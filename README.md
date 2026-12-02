@@ -1,47 +1,47 @@
-# AMP-Screen
+# PepGroove
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%20%7C%203.10%20%7C%203.11-blue?logo=python" alt="Python Version">
-  <img src="https://img.shields.io/badge/Version-1.13.0-brightgreen" alt="Version 1.13.0">
+  <img src="https://img.shields.io/badge/Version-1.14.0-brightgreen" alt="Version 1.14.0">
   <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT">
-  <img src="https://img.shields.io/badge/Docking-Native%203D%20Geometric%20Surface%20Docking-blueviolet" alt="Native 3D Geometric Docking">
+  <img src="https://img.shields.io/badge/Docking-Rigid--Conformer%20Groove%20Docking-blueviolet" alt="Rigid-Conformer Groove Docking">
   <img src="https://img.shields.io/badge/Deep%20Learning-PyTorch%20Tabular%20ResNet-darkblue" alt="PyTorch Tabular ResNet">
-  <img src="https://img.shields.io/badge/Physics%20Engine-HADDOCK%202.4%20%7C%20Wimley--White%20Biophysics-red" alt="Physics & Biophysics">
-  <img src="https://img.shields.io/badge/Tests-63%20Automated%20(62%20Pass%2C%201%20Skip)-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/Physics%20Engine-HADDOCK--Inspired%20%7C%20Wimley--White-red" alt="Physics & Biophysics">
+  <img src="https://img.shields.io/badge/Tests-64%20Automated%20(63%20Pass%2C%201%20Skip)-brightgreen" alt="Tests">
 </p>
 
-**AMP-Screen** (`amp-screen` / `af-amp-screen`) is a high-throughput, physics-grounded computational framework for peptide virtual screening, protein-peptide interaction modeling, and rational lead optimization:
-1. **AlphaFold Suite (`amp-screen alphafold`)**: Full integration with the AlphaFold ecosystem—automatic AlphaFold Database (AFDB) receptor fetching via UniProt IDs, AlphaFold-Multimer / AlphaFold 3 input preparation, and co-complex evaluation (interface pLDDT, HADDOCK force fields, Dual-Tower ESM-2 + Physics calibrated binding affinity, and toxicity triage).
-2. **Membrane Mode (`amp-screen membrane`)**: Auxiliary sequence-first membrane biophysical annotator leveraging **Wimley-White interfacial thermodynamics** ($\Delta G_{\text{w}\to\text{if}}$, $\Delta G_{\text{w}\to\text{oct}}$, Eisenberg amphipathic moments $\mu_H$, Membrane Permeabilization Index MPI, and hemolytic propensity heuristic; note MPI alone achieves $\text{AUC}=0.581$ vs scrambled decoys and $0.660$ vs real eukaryotic signaling peptides, trailing supervised classifiers such as DeepSTAMP $\text{AUC}=0.861$).
-3. **Target Mode (`amp-screen target` / `run`)**: **Native 3D Geometric Surface Docking Engine** operating in Cartesian coordinates ($\text{\AA}$) via Gemmi & NumPy—eliminating PDBQT/Vina subprocess dependencies from core screening. Integrates longitudinal pocket cleft alignment, continuous soft-core Lennard-Jones, distance-dependent Coulomb electrostatics, downhill simplex interface refinement, and **HADDOCK 2.4 explicit physics**.
-5. **Prospective Blind & Wet-Lab Calibrated Affinity Engine**: **ESM-2 Dual-Tower + Physics Ensemble** combining PCA-16 receptor/peptide protein language model representations (`facebook/esm2_t6_8M_UR50D`, fit strictly inside CV folds), 37D Sequence Biophysics, 2D cyclic/covalent topology flags (`109` cyclic, `39` covalent-contact), an expanded Verified-3D (`N=744`) structural tower, Nested 5×4 `GroupKFold` Positive Ridge meta-learner (`5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET`), and calibrated HADDOCK physics blend (`w=0.25`) trained on **1,451 complexes across 283 receptor families** (`CV r = 0.517`, `MAE = 1.01 kcal/mol`) and evaluated across four external cohorts (0% PDB-ID overlap, 2,000-resample bootstrap 95% CIs):
-   - **Cohort 1 ($N=52$, all external systems; $15/52 < 100\text{ nM}$, $27/52 < 1\ \mu\text{M}$)**: Crystal $r = 0.558$ $[0.314, 0.732]$ ($p = 1.75 \times 10^{-5}$), $\text{MAE} = 1.38$ $[1.12, 1.65]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.779$, $\text{AUC}_{<1\mu\text{M}} = 0.750$; **End-to-end de novo docked**: $r = 0.592$ $[0.402, 0.748]$, $\text{AUC}_{<100\text{ nM}} = 0.837$, $\text{AUC}_{<1\mu\text{M}} = 0.767$
-   - **Cohort 2 ($N=49$, physiological signaling subset)**: Crystal $r = 0.556$ $[0.315, 0.723]$, $\text{MAE} = 1.23$ $[1.02, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.775$; **End-to-end de novo docked**: $r = 0.566$ $[0.347, 0.727]$, $\text{MAE} = 1.21$, $\text{AUC}_{<100\text{ nM}} = 0.825$
-   - **Cohort 3 ($N=46$, strictly peptide-sequence-disjoint signaling subset)**: Crystal $r = 0.572$ $[0.309, 0.744]$, $\text{MAE} = 1.22$ $[1.00, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.777$, $\text{AUC}_{<1\mu\text{M}} = 0.747$; **End-to-end de novo docked**: $r = 0.582$ $[0.349, 0.746]$, $\text{MAE} = 1.20$, $\text{AUC}_{<100\text{ nM}} = 0.830$
-   - **Cohort 4 ($N=22$, strictly $<35\%$ global receptor identity & sequence-disjoint)**: Crystal $r = 0.524$ $[0.194, 0.755]$, $\text{MAE} = 1.16$ $[0.88, 1.46]\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.752$ ($7/22$ positives); **End-to-end de novo docked**: $r = 0.561$ $[0.229, 0.789]$, $\text{MAE} = 0.94$ $[0.65, 1.27]\text{ kcal/mol}$ *(note: `<100 nM` contains only $2/22$ positives)*
-   - **Key Baselines & Screening Boundaries**: Significantly outperforms **PRODIGY v2.5.1** ($N=50$: C1 $r=0.261$, C3 $r=0.116$; Steiger $p=0.0396$ C1, $p=0.0027$ C3); binder-only training calibrates affinity across true binders rather than rejecting sequence-scrambled decoys ($\text{AUC}=0.479$) or fine within-family SAR ($r=0.153$).
+**PepGroove** (`pepgroove` `v1.14.0`; backwards-compatible `amp-screen` / `amp_screen` aliases preserved) is a CPU-only Python framework for rigid-conformer groove docking, cross-target binding free-energy ($\Delta G^\circ$) estimation, and point-mutation scanning for protein–peptide complexes:
+1. **AlphaFold Suite (`pepgroove alphafold`)**: Integration with the AlphaFold ecosystem—automatic AlphaFold Database (AFDB) receptor fetching via UniProt IDs, AlphaFold-Multimer / AlphaFold 3 input preparation, and co-complex scoring (interface pLDDT, HADDOCK-inspired energy, Dual-Tower ESM-2 + Physics $\Delta G^\circ$, and sequence biophysics).
+2. **Auxiliary Membrane Mode (`pepgroove membrane`)**: Sequence-first membrane biophysical annotator using **Wimley-White interfacial thermodynamics** ($\Delta G_{\text{w}\to\text{if}}$, $\Delta G_{\text{w}\to\text{oct}}$, Eisenberg amphipathic moments $\mu_H$, Membrane Permeabilization Index MPI, and hemolytic propensity heuristic; note MPI alone achieves $\text{AUC}=0.581$ vs scrambled decoys and $0.660$ vs real eukaryotic signaling peptides, trailing supervised classifiers such as DeepSTAMP $\text{AUC}=0.861$, and is not part of the protein–peptide manuscript).
+3. **Target Mode (`pepgroove target` / `run`)**: **Rigid-Conformer Groove Docking Engine** operating in Cartesian coordinates ($\text{\AA}$) via Gemmi & NumPy—eliminating PDBQT/Vina subprocess dependencies from core screening. Integrates LIGSITE-style 7-ray cavity detection, `PeptideBuilder` canonical conformer generation, longitudinal pocket cleft SVD alignment, soft-core Lennard-Jones + distance-dependent Coulomb electrostatics, downhill simplex interface refinement, and a **HADDOCK-inspired potential**.
+5. **Cross-Target Affinity Engine**: **ESM-2 Dual-Tower + Physics Ensemble** combining PCA-16 receptor/peptide protein language model representations (`facebook/esm2_t6_8M_UR50D`, fit strictly inside CV folds), 37D Sequence Biophysics (`SEQUENCE_ONLY_FEATURES`), 2D cyclic/covalent topology flags (`109` cyclic, `39` covalent-contact), a Verified-3D (`N=744`) structural tower, Nested 5×4 `GroupKFold` Positive Ridge meta-learner (`5.5% RF + 8.2% ET + 19.4% CB + 29.9% LGB + 3.1% DL + 33.8% Ver3D-ET`), and fixed physics blend (`w=0.25`) trained on **1,451 complexes across 283 receptor families** (`CV r = 0.517`, `MAE = 1.01 kcal/mol`, mean baseline `1.22`) and evaluated across four zero-PDB-overlap external cohorts (2,000-resample complex & receptor-family cluster 95% CIs):
+   - **Cohort 1 ($N=52$, 33 clusters; $15/52 < 100\text{ nM}$, $27/52 < 1\ \mu\text{M}$)**: Crystal $r = 0.558$ (`[0.314, 0.732]` | cluster `[0.269, 0.746]`, $p = 1.75 \times 10^{-5}$), $\text{MAE} = 1.38$ `[1.12, 1.65]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.779$, $\text{AUC}_{<1\mu\text{M}} = 0.750$; **End-to-end de novo docked**: $r = 0.592$ (`[0.402, 0.748]` | cluster `[0.385, 0.745]`), $\text{AUC}_{<100\text{ nM}} = 0.837$, $\text{AUC}_{<1\mu\text{M}} = 0.767$
+   - **Cohort 2 ($N=49$, 31 clusters, physiological signaling subset)**: Crystal $r = 0.556$ `[0.315, 0.723]`, $\text{MAE} = 1.23$ `[1.02, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.775$; **End-to-end de novo docked**: $r = 0.566$ `[0.347, 0.727]`, $\text{MAE} = 1.21$, $\text{AUC}_{<100\text{ nM}} = 0.825$
+   - **Cohort 3 ($N=46$, 31 clusters, strictly peptide-sequence-disjoint)**: Crystal $r = 0.572$ (`[0.309, 0.744]` | cluster `[0.281, 0.758]`), $\text{MAE} = 1.22$ `[1.00, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.777$, $\text{AUC}_{<1\mu\text{M}} = 0.747$; **End-to-end de novo docked**: $r = 0.582$ (`[0.349, 0.746]` | cluster `[0.367, 0.735]`), $\text{MAE} = 1.20$, $\text{AUC}_{<100\text{ nM}} = 0.830$, $\text{AUC}_{<1\mu\text{M}} = 0.753$
+   - **Cohort 4 ($N=22$, 19 clusters, strictly $<35\%$ global receptor identity & sequence-disjoint)**: Crystal $r = 0.524$ (`[0.194, 0.755]` | cluster `[0.162, 0.795]`), $\text{MAE} = 1.16$ `[0.88, 1.46]\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.752$ ($7/22$ positives); **End-to-end de novo docked**: $r = 0.561$ (`[0.229, 0.789]` | cluster `[0.229, 0.789]`), $\text{MAE} = 0.94$ `[0.65, 1.27]\text{ kcal/mol}$ *(note: `<100 nM` contains only $2/22$ positives)*
+   - **Key Baselines & Screening Boundaries**: Outperforms **PRODIGY v2.5.1** ($N=50$: Crystal C1 $r=0.261$, C3 $r=0.116$; DeNovo C1 $r=0.025$, C3 $r=-0.118$; Holm-corrected Steiger $p_{\text{Holm}}=0.0219$ C3 Crystal, $0.0304$ C1 DeNovo, $0.0171$ C3 DeNovo); ESM-2 embeddings drive global signal (`r=0.596` C1, `0.513` CV); binder-only training cannot rank peptides within-family ($r=0.153$ external, $\rho=0.288$ training OOF) or separate scrambled decoys ($\text{AUC}=0.479$) or cross-target mismatches ($\text{AUC}=0.499$).
    Combined with legacy reference calibration on 14 complexes ($\text{MAE} = 0.44\text{ kcal/mol}$ self-consistency; legacy 96D leave-14-out $\text{MAE} = 0.89\text{ kcal/mol}$).
-6. **In Silico Lead Optimization (`amp-screen optimize-hit`)**: Automated alanine scanning and mutation scanning (validated on **$N=55$ SKEMPI 2.0 binary protein–peptide mutations**: Spearman $\rho = 0.705$, $p = 1.84 \times 10^{-9}$, $80.0\%$ sign accuracy; $r = 0.944$ on $N=14$ zero-PDB-overlap mutations).
+6. **Point-Mutation Scanning (`pepgroove optimize-hit`)**: Automated alanine and mutation scanning with 12-angle $\chi_1$ rotamer clash resolution and `[-6, +6] kcal/mol` output clamping (validated on **$N=55$ SKEMPI 2.0 binary protein–peptide mutations**: $r = 0.391$, $\rho = 0.674$, $\text{MAE} = 1.413\text{ kcal/mol}$, `81.8%` sign accuracy; Ala-only $N=46$: $r = 0.768$, $\rho = 0.715$, `84.8%` sign accuracy; $N=14$ zero-overlap: $r = 0.918$; vs `-0.025 * ΔBSA` $r=0.651, \rho=0.608$ and majority-class `85.5%`).
 
 ---
 
-## 🚀 Why AMP-Screen?
+## 🚀 Why PepGroove?
 
-| Metric / Feature | Traditional Peptide Docking (Rosetta FlexPepDock, CrankPep, HADDOCK Web) | Standard Small-Molecule Docking (Vina, Glide, AutoDock 4) | **AMP-Screen (v1.13.0)** |
+| Metric / Feature | Traditional Peptide Docking (Rosetta FlexPepDock, CrankPep, HADDOCK Web) | Standard Small-Molecule Docking (Vina, Glide, AutoDock 4) | **PepGroove (v1.14.0)** |
 | :--- | :--- | :--- | :--- |
-| **Sequence AMP Filtering** | Not supported | Not supported | **Wimley-White biophysics / MPI filter (`AUC = 0.581–0.660`; auxiliary module)** |
-| **Target Docking Speed** | 15–120 minutes / peptide | 1–5 minutes (flexible Vina times out $>60\text{ s}$ on 7/7 peptides; rigid Vina mean $51.1\text{ s}$) | **$1.6\text{–}9.6\text{ s}$ / peptide (`mean 4.1 s` on 20-core Xeon CPU)** |
-| **CAPRI Pose Recovery** | Sub-2–4 $\text{\AA}$ with flexible refinement | `6/7` Acceptable+ (rigid-conformer Vina); `0/7` timeout (flexible) | **$38.5\%$ ($20/52$) CAPRI Acceptable+ (`4/7` on 7-fold panel; median $L\text{-RMSD} = 9.53\text{ \AA}$, $I\text{-RMSD} = 3.35\text{ \AA}$)** |
+| **Sequence AMP Filtering** | Not supported | Not supported | **Auxiliary Wimley-White MPI annotator (`AUC = 0.581–0.660`)** |
+| **Target Docking Speed** | 15–120 minutes / peptide | 1–5 minutes (flexible Vina finishes `2/7`, times out `5/7 >60 s`; rigid Vina mean `18.78 s`) | **$1.3\text{–}8.0\text{ s}$ / peptide (`mean 3.02 s` on 20-core Xeon CPU, `~6.2×` faster)** |
+| **CAPRI / DockQ Pose Recovery** | Sub-2–4 $\text{\AA}$ with flexible refinement | `6/7` Acceptable+ (rigid-conformer Vina); `2/7` finished / `5/7` timeout (flexible) | **$38.5\%$ ($20/52$) CAPRI Acceptable+, median $\text{DockQ}=0.252$ (`53.8% >= 0.23`; `4/7` on 7-fold)** |
 | **Coordinate Representation** | Complex internal coordinates | Artificial PDBQT united-atoms & empirical grid | **100% Native 3D Cartesian coordinates ($\text{\AA}$)** |
 | **External Binary Calls** | Many external wrappers | Subprocess calls to `vina`, Meeko, OpenBabel | **Zero external binary calls in core docking engine (Pure Python/Gemmi/NumPy)** |
 | **Unknown Target Discovery** | Requires manual AlphaFold download | Requires PDB search | **Automated AFDB resolution via UniProt ID (e.g. P04637)** |
-| **Blind Docking / Cavities** | Days of global random sampling | Requires manual search box coordinates | **Automated 7-Ray PSP 5-Pocket Discovery & 0–100 Druggability** |
-| **Experimental Accuracy** | Gas-phase or uncalibrated ($\pm 3\text{–}5\text{ kcal/mol}$) | PRODIGY v2.5.1: $r = 0.116\text{–}0.261$, $\text{MAE} = 1.9\text{–}2.0\text{ kcal/mol}$ | **Cohort 1–4 $r = 0.524\text{–}0.592$, $\text{MAE} = 0.94\text{–}1.38\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.742\text{–}0.767$ (0% PDB overlap)** |
+| **Blind Docking / Cavities** | Days of global random sampling | Requires manual search box coordinates | **7-Ray LIGSITE Discovery (`93.1%` Top-5 interface residue recall; `--blind-docking`)** |
+| **Experimental Accuracy** | Gas-phase or uncalibrated ($\pm 3\text{–}5\text{ kcal/mol}$) | PRODIGY v2.5.1: Crystal $r = 0.116\text{–}0.261$; DeNovo $r = -0.193\text{–}0.025$ | **Cohort 1–4 $r = 0.524\text{–}0.592$, $\text{MAE} = 0.94\text{–}1.38\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.742\text{–}0.767$** |
 | **Membrane Biophysics** | No membrane modeling | None | **Wimley-White interfacial scale, $\mu_H$, & Hemolysis Risk proxy** |
 | **Secondary Structure** | Heavy sampling needed | Shatters flexible peptides unless frozen | **Preserved via `PeptideBuilder` priors + AF-Multimer/AF3 option** |
 | **Macrocycle Perception** | Manual topology scripting | Unconstrained | **Automatic SG-SG & cyclic topology locking** |
-| **Thermodynamic Output** | Gas-phase / empirical score | Raw rigid grid $\Delta G$ | **Calibrated affinity tiers & bounded solution $K_d$** |
-| **In Silico Lead Opt** | Manual point mutagenesis | Not available | **Automated Alanine/Mutation Scan (SKEMPI 2.0 $\rho = 0.705$, $N=55$)** |
+| **Thermodynamic Output** | Gas-phase / empirical score | Raw rigid grid $\Delta G$ | **Cross-target $\Delta G^\circ$ & bounded solution $K_d$** |
+| **In Silico Lead Opt** | Manual point mutagenesis | Not available | **12-Angle $\chi_1$ Scan (SKEMPI 2.0 $\rho = 0.674$ all $N=55$, $\rho = 0.715$ Ala $N=46$)** |
 
 ---
 
@@ -191,42 +191,42 @@ To strictly test **out-of-distribution, blind generalization** on protein-peptid
   - **Cohort 2 ($N=49$, Physiological Signaling):** Crystal $r = \mathbf{0.556}$ $[0.315, 0.723]$, $\text{MAE} = \mathbf{1.23}$ $[1.02, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.775$, $\text{AUC}_{<1\mu\text{M}} = 0.742$. **De novo docked:** $r = 0.566$, $\text{MAE} = 1.21$, $\text{AUC}_{<100\text{ nM}} = 0.825$.
   - **Cohort 3 ($N=46$, Strictly Sequence-Disjoint):** Crystal $r = \mathbf{0.572}$ $[0.309, 0.744]$, $\text{MAE} = \mathbf{1.22}$ $[1.00, 1.45]\text{ kcal/mol}$, $\text{AUC}_{<100\text{ nM}} = 0.777$, $\text{AUC}_{<1\mu\text{M}} = 0.747$. **De novo docked:** $r = 0.582$, $\text{MAE} = 1.20$, $\text{AUC}_{<100\text{ nM}} = 0.830$.
   - **Cohort 4 ($N=22$, Strictly $<35\%$ Global Receptor Identity & Sequence-Disjoint):** Crystal $r = \mathbf{0.524}$ $[0.194, 0.755]$, $\text{MAE} = \mathbf{1.16}$ $[0.88, 1.46]\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.752$ ($7/22$ positives). **De novo docked:** $r = 0.561$ $[0.229, 0.789]$, $\text{MAE} = \mathbf{0.94}$ $[0.65, 1.27]\text{ kcal/mol}$, $\text{AUC}_{<1\mu\text{M}} = 0.752$ *(tiny $2/22$ `<100 nM` positive count makes `<100 nM` AUC variance-prone)*.
-  - **PRODIGY v2.5.1 Baseline ($N=50$ Matched):** C1 $r = 0.261$, C3 $r = 0.116$ (AMP-Screen significantly outperforms PRODIGY on C1 $p=0.0396$, C2 $p=0.0052$, C3 $p=0.0027$).
-  - **Key Negative Controls (`scripts/run_reviewer_controls.py`):** Weak within-family ranking ($N=23$ across 7 families, pooled demeaned $r = 0.153$) and zero separation against sequence-scrambled decoys ($\text{AUC} = 0.479$, Wilcoxon $p = 0.4816$ on $N=52$), reflecting binder-only training.
-  - **Reproduction:** Run `python scripts/run_reviewer_controls.py`, `python scripts/run_prodigy_and_timesplit.py`, `python scripts/reproduce_table3_capri.py`, and `python scripts/validate_optimize_hit_skempi.py`.
+  - **PRODIGY v2.5.1 Baseline ($N=50$ Matched):** Crystal C1 $r = 0.261$, C3 $r = 0.116$; De Novo C1 $r = 0.025$, C3 $r = -0.118$ (PepGroove outperforms PRODIGY via Holm-corrected Steiger tests on C3 Crystal $p_{\text{Holm}}=0.0219$, C1 DeNovo $p_{\text{Holm}}=0.0304$, C3 DeNovo $p_{\text{Holm}}=0.0171$).
+  - **Key Negative Controls (`scripts/run_pepgroove_v140_validation.py`):** Weak within-family ranking ($N=23$ across 7 external families: $r = 0.153$ crystal / $0.120$ de novo; training OOF $N=1,259$: $\rho = 0.288$) and zero separation against scrambled decoys ($\text{AUC} = 0.479$, Wilcoxon $p = 0.4816$) or cross-target mismatches ($\text{AUC} = 0.499$), reflecting binder-only training.
+  - **Reproduction:** Run `python scripts/run_pepgroove_v140_validation.py`, `python scripts/benchmark_n52_docking_and_scoring.py`, `python scripts/reproduce_table3_capri.py`, and `python scripts/validate_optimize_hit_skempi.py`.
 ---
 
 ### 🔬 Architectural Context vs. Published Docking Literature
 
-To clarify AMP-Screen's practical role alongside established structural predictors (where GPU co-folding and external Rosetta/HADDOCK web servers were not re-executed on our CPU-only Xeon workstation; live local comparisons cover `AutoDock Vina v1.2.5`, `PRODIGY v2.5.1`, and `AMP-Screen` in [BENCHMARKS.md](BENCHMARKS.md)):
+To clarify PepGroove's practical role alongside established structural predictors (where GPU co-folding and external Rosetta/HADDOCK web servers were not re-executed on our CPU-only Xeon workstation; live local comparisons cover `AutoDock Vina v1.2.5`, `PRODIGY v2.5.1`, and `PepGroove` in [BENCHMARKS.md](BENCHMARKS.md)):
 
-| Feature / Criterion | AutoDock Vina Rigid / Flex (`executed locally`) | Rosetta FlexPepDock (`literature`) | AlphaFold-Multimer / AF3 (`literature`) | **AMP-Screen (`v1.13.0`, `executed locally`)** |
+| Feature / Criterion | AutoDock Vina Rigid / Flex (`executed locally`) | Rosetta FlexPepDock (`literature`) | AlphaFold-Multimer / AF3 (`literature`) | **PepGroove (`v1.14.0`, `executed locally`)** |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Method** | Torsion-frozen Rigid vs Flexible grid search | High-resolution MC + all-atom minimization | End-to-end deep co-folding | `PeptideBuilder` priors + Cartesian SVD + HADDOCK + Dual-Tower ESM-2 |
-| **Pose Accuracy (CAPRI)** | Rigid: `6/7` Acceptable+; Flex: `0/7` timeout $>60\text{ s}$ | $1.0\text{–}2.5\text{ \AA}$ refinement | $\sim 1.0\text{–}1.8\text{ \AA}$ folding | **$38.5\%$ ($20/52$) Acceptable+ (`4/7` on 7-fold; median $L\text{-RMSD}=9.53\text{ \AA}$)** |
+| **Primary Method** | Torsion-frozen Rigid vs Flexible grid search | High-resolution MC + all-atom minimization | End-to-end deep co-folding | `PeptideBuilder` priors + Cartesian SVD + HADDOCK-inspired physics + Dual-Tower ESM-2 |
+| **Pose Accuracy (CAPRI / DockQ)** | Rigid: `6/7` Acceptable+; Flex: `2/7` finished (`1AWR` High, `1BE9` Acc.), `5/7` timeout `>60 s` | $1.0\text{–}2.5\text{ \AA}$ refinement | $\sim 1.0\text{–}1.8\text{ \AA}$ folding | **$38.5\%$ ($20/52$) CAPRI Acceptable+, median $\text{DockQ}=0.252$ (`53.8% >= 0.23`; `4/7` on 7-fold)** |
 | **Binding Affinity ($\Delta G$)** | Uncalibrated empirical score | Rosetta Energy Units (REU) | Confidence (`pLDDT`, `ipTM`) only | **Calibrated $\Delta G^\circ$ ($r=0.524\text{–}0.592$, $\text{MAE}=0.94\text{–}1.38\text{ kcal/mol}$)** |
-| **Compute Time (20-core CPU)** | Rigid: `51.1 s` mean; Flex: `>60 s` | `30–120 min` | `5–15 min` (GPU) | **`1.6–9.6 s` (`mean 4.1 s`)** |
-| **Lead Optimization** | Not built-in | Manual point mutations | Not built-in | **SKEMPI 2.0 $\rho = 0.705$ ($N=55$ binary peptide muts)** |
+| **Compute Time (20-core CPU)** | Rigid: `18.78 s` mean; Flex: `5/7 >60 s` | `30–120 min` | `5–15 min` (GPU) | **`1.3–8.0 s` (`mean 3.02 s`, `~6.2×` faster than Rigid Vina)** |
+| **Lead Optimization** | Not built-in | Manual point mutations | Not built-in | **12-Angle $\chi_1$ Scan (SKEMPI 2.0 $\rho = 0.674$ all $N=55$, $\rho = 0.715$ Ala $N=46$)** |
 
 #### Key Insights from Literature Comparison:
 1. **Structural Folding vs. Quantitative Affinity:**
    - Deep learning methods like **AlphaFold 3** and **AlphaFold-Multimer** excel at de novo coordinate folding ($L$-RMSD $\le 1.5\text{ \AA}$ on defined interfaces in PepPCBench). However, their confidence outputs ($\text{pLDDT}$, $\text{ipTM}$) reflect structural prediction certainty, not physical binding affinity ($\Delta G$ or $K_d$). They cannot quantitatively rank candidate binders by potency.
 2. **Complete Elimination of AutoDock Vina:**
    - Standard AutoDock Vina was parameterized on rigid small molecules (20–50 atoms). On flexible peptides (100–300 atoms), Vina's empirical scoring merely counts contacts, frequently ranking non-native folded knots or distorted poses as Mode 1.
-   - **AMP-Screen Solution:** AutoDock Vina, PDBQT united-atom conversions, and Meeko have been **completely eliminated from the core docking and screening pipeline** (retaining an optional legacy CLI for backward compatibility with external Vina workflows). In their place, AMP-Screen employs a **Pure Native 3D Geometric Surface Docking Engine**:
+   - **PepGroove Solution:** AutoDock Vina, PDBQT united-atom conversions, and Meeko have been **completely eliminated from the core docking and screening pipeline** (retaining an optional legacy CLI for backward compatibility with external Vina workflows). In their place, PepGroove employs a **Rigid-Conformer Native 3D Geometric Surface Docking Engine**:
      - Operates 100% in Cartesian coordinates ($\text{\AA}$) directly on standard PDB files via Gemmi & NumPy.
      - Aligns peptide longitudinal axis with pocket cleft eigenvectors ($u_{\text{long}} \parallel \pm v_{\text{long}}$).
      - Samples longitudinal rolls and solvent outward normal depths.
      - Evaluates poses with continuous soft-core Lennard-Jones ($15 \times (1.8 - r)$ wall) and distance-dependent Coulomb electrostatics ($\varepsilon(r) = 4r$).
      - Refines interface contacts via 6-DOF Nelder-Mead downhill simplex minimization in seconds on CPU.
 3. **High-Throughput Virtual Screening Funnel:**
-   - Traditional peptide dockers (CrankPep, FlexPepDock) require 15–120 minutes per peptide, making virtual screening of thousands of peptides impractical. AMP-Screen completes target docking in 2–5 seconds per peptide on CPU while outputting calibrated thermodynamic affinities and genuine physical chemistry features.
+   - Traditional peptide dockers (CrankPep, FlexPepDock) require 15–120 minutes per peptide, making virtual screening of thousands of peptides impractical. PepGroove completes rigid-conformer groove docking in 1.3–8.0 seconds per peptide on CPU while outputting cross-target $\Delta G^\circ$ estimates.
 
 ---
 
 ## ⚡ Multi-Threading & CPU Resource Management
 
-AMP-Screen is built for high-throughput concurrency, scaling seamlessly from 4-core laptops to 128-core HPC compute nodes.
+PepGroove is built for high-throughput concurrency, scaling seamlessly from 4-core laptops to 128-core HPC compute nodes.
 
 ### Thread Budgeting Architecture (`--threads` / `-t` & `--max-workers`)
 
@@ -272,12 +272,12 @@ cd amp-screen
 
 # Create and activate environment
 conda env create -f environment.yml
-conda activate amp-screen
+conda activate pepgroove
 ```
 
 ### Method 2: Pip & System Tools
 
-AMP-Screen requires **no external docking binaries** (AutoDock Vina is completely removed). Standard Python packages handle all docking, coordinates, and biophysics:
+PepGroove requires **no external docking binaries** (AutoDock Vina is completely removed from the core pipeline). Standard Python packages handle all docking, coordinates, and biophysics:
 
 ```bash
 # Base installation (includes pre-trained 1,451-complex ESM-2 Dual-Tower ensemble and dataset):
@@ -297,19 +297,19 @@ pip install -e ".[all]"
 > - **Meeko (`.[legacy]`):** Preserved exclusively for backwards interoperability with legacy PDBQT pipelines (`prepare_peptide_pdbqt`). Core screening operates 100% in native Cartesian coordinates ($\text{\AA}$) without PDBQT.
 
 ### Supported Platforms & CI Validation
-- **Continuous Integration (CI):** Formally validated on **Ubuntu Linux (x86_64, Python 3.10 and 3.11)** via GitHub Actions with automated 63-test test suites, wheel packaging smoke tests, and benchmark reproduction.
+- **Continuous Integration (CI):** Formally validated on **Ubuntu Linux (x86_64, Python 3.10 and 3.11)** via GitHub Actions with automated 64-test suites (`63` passed, `1` skipped optional OpenBabel), wheel packaging smoke tests, and benchmark reproduction.
 - **Cross-Platform Compatibility:** **macOS** and **Windows** are architecturally supported (pure Python/Gemmi/NumPy implementations with cross-platform path handling), but automated CI matrix runs currently focus on Linux.
 
 Verify installation:
 ```bash
-amp-screen --version
+pepgroove --version
 ```
 
 ---
 
 ## 📖 Complete CLI Options Reference
 
-The `amp-screen` CLI provides seven core subcommands:
+The `pepgroove` CLI (backwards-compatible alias `amp-screen`) provides seven core subcommands:
 1. `membrane`: Sequence-first peptide membrane biophysical profiling using Wimley-White thermodynamics & amphipathic moments (no docking required)
 2. `target` (or `run` / `screen`): End-to-end automated multi-stage target-directed virtual screening pipeline
 3. `optimize-hit`: In silico alanine scanning & affinity-maturing lead optimization
@@ -320,12 +320,12 @@ The `amp-screen` CLI provides seven core subcommands:
 
 ---
 
-### 1. `amp-screen membrane` (Direct Sequence-First Screening)
+### 1. `pepgroove membrane` (Auxiliary Sequence-First Membrane Annotator)
 
 Screens large peptide libraries (>100,000 peptides/hour) using Wimley-White interfacial partitioning ($\Delta G_{\text{w}\to\text{if}}$), octanol transfer free energy ($\Delta G_{\text{w}\to\text{oct}}$), Eisenberg amphipathic moments ($\mu_H$), Membrane Permeabilization Index (MPI), and in silico therapeutic index.
 
 ```bash
-amp-screen membrane \
+pepgroove membrane \
   --library examples/peptides/benchmark_amps.fasta \
   --output ./membrane_screening_results \
   --top 20
@@ -341,12 +341,12 @@ amp-screen membrane \
 
 ---
 
-### 2. `amp-screen target` / `amp-screen run`
+### 2. `pepgroove target` / `pepgroove run`
 
 Runs the end-to-end multi-stage virtual screening funnel against a target protein binding pocket.
 
 ```bash
-amp-screen target \
+pepgroove target \
   --receptor examples/receptors/target.pdb \
   --library examples/peptides/benchmark_amps.fasta \
   --output ./screening_results \
@@ -386,16 +386,16 @@ amp-screen target \
 | `--blind-pockets` | | Int | `1` | Number of top druggable surface pockets to dock against in blind docking mode (e.g. `5`). |
 | `--blind-docking` | | Flag | `False` | Enable comprehensive multi-pocket blind docking across the top 5 predicted receptor surface cavities. |
 
-> **Structure Generation:** By default, AMP-Screen builds 3D peptide conformers locally using its high-speed biophysical conformer engine with Ramachandran secondary-structure dihedrals (PeptideBuilder), or directly scores co-folded complexes generated via AlphaFold-Multimer or AlphaFold 3.
+> **Structure Generation:** By default, PepGroove builds rigid canonical 3D peptide conformers locally using Ramachandran secondary-structure dihedrals (`PeptideBuilder`), or scores co-folded complexes generated via AlphaFold-Multimer or AlphaFold 3.
 
 ---
 
-### 3. `amp-screen optimize-hit`
+### 3. `pepgroove optimize-hit`
 
 Performs alanine scanning to map hotspot residues and mutation scanning to engineer affinity gains.
 
 ```bash
-amp-screen optimize-hit \
+pepgroove optimize-hit \
   --complex screening_results/top_complexes/complex_Hit1.pdb \
   --rec-chain A \
   --pep-chain B \
@@ -422,12 +422,12 @@ amp-screen optimize-hit \
 
 ---
 
-### 4. `amp-screen score`
+### 4. `pepgroove score`
 
-Standalone rescoring of any existing protein-peptide complex PDB using the full HADDOCK physics engine.
+Standalone rescoring of any existing protein-peptide complex PDB using the HADDOCK-inspired energy function.
 
 ```bash
-amp-screen score \
+pepgroove score \
   --complex benchmarks/1ycr.pdb \
   --rec-chain A \
   --pep-chain B \
@@ -447,16 +447,16 @@ amp-screen score \
 
 ---
 
-### 5. `amp-screen benchmark`
+### 5. `pepgroove benchmark`
 
-Calculates CAPRI evaluation metrics against reference crystal structures or executes the validation suites.
+Calculates CAPRI & DockQ evaluation metrics against reference crystal structures or executes the validation suites.
 
 ```bash
 # Option A: Run complete reproducible co-crystal docking benchmark across 14 complexes
-amp-screen benchmark --run-all
+pepgroove benchmark --run-all
 
 # Option B: Evaluate a specific predicted complex against reference crystal
-amp-screen benchmark \
+pepgroove benchmark \
   --complex predicted_pose.pdb \
   --reference reference_crystal.pdb \
   --rec-chain A \
@@ -481,12 +481,12 @@ amp-screen benchmark \
 
 ---
 
-### 6. `amp-screen pockets`
+### 6. `pepgroove pockets`
 
 Standalone cavity discovery, profiling, and 0–100 Druggability scoring using 7-ray Protein-Solvent-Protein (PSP / LIGSITE standard) grid concavity:
 
 ```bash
-amp-screen pockets \
+pepgroove pockets \
   --receptor benchmarks/1ycr.pdb \
   --rec-chain A \
   --top-pockets 5 \
@@ -506,21 +506,21 @@ amp-screen pockets \
 
 ---
 
-### 7. `amp-screen alphafold` (AlphaFold Suite for Unknown Targets & Peptides)
+### 7. `pepgroove alphafold` (AlphaFold Suite for Unknown Targets & Peptides)
 
 End-to-end AlphaFold workflow for uncharacterized targets and de novo designed peptides:
 
 #### Step 1: Fetch Unknown Target from AlphaFold Database (AFDB)
 Directly query the AlphaFold Database by UniProt accession ID (e.g. `P04637`), extract structural confidence (pLDDT), and clean the coordinates:
 ```bash
-amp-screen alphafold fetch --uniprot P04637 --output ./target_receptors/
+pepgroove alphafold fetch --uniprot P04637 --output ./target_receptors/
 ```
-*Tip:* You can also pass a UniProt ID directly to `--receptor` in `amp-screen run` or `amp-screen target` (e.g. `--receptor P04637`), and the pipeline will automatically resolve and download the AlphaFold structure from AFDB.
+*Tip:* You can also pass a UniProt ID directly to `--receptor` in `pepgroove run` or `pepgroove target` (e.g. `--receptor P04637`), and the pipeline will automatically resolve and download the AlphaFold structure from AFDB.
 
 #### Step 2: Prepare AlphaFold-Multimer & AlphaFold 3 Co-Folding Inputs
 Generate co-folding job inputs for candidate peptides against the target receptor:
 ```bash
-amp-screen alphafold prep \
+pepgroove alphafold prep \
   --target-seq "<TARGET_SEQUENCE>" \
   --peptide-seq "ETFSDLWKLLPEN" \
   --job-name Target_Peptide_Lead \
@@ -530,9 +530,9 @@ amp-screen alphafold prep \
 - Creates **AlphaFold 3 JSON** ready for direct upload to [alphafoldserver.com](https://alphafoldserver.com).
 
 #### Step 3: Evaluate & Triage Co-Complex Structures
-Score co-folded AlphaFold-Multimer / AF3 complex PDB models with HADDOCK explicit physics, Dual-Tower ESM-2 + Physics calibrated binding affinity, and peptide safety profiling:
+Score co-folded AlphaFold-Multimer / AF3 complex PDB models with HADDOCK-inspired physics, Dual-Tower ESM-2 + Physics $\Delta G^\circ$, and peptide sequence biophysics:
 ```bash
-amp-screen alphafold score \
+pepgroove alphafold score \
   --complex-pdb complex_Design_B.pdb \
   --target-chain A \
   --peptide-chain B
@@ -571,9 +571,9 @@ screening_results/
 
 ## 🧠 Machine Learning Training & Datasets
 
-AMP-Screen ships with curated, reproducible training and validation datasets in `data/`, allowing all machine learning components to be retrained, verified, or fine-tuned on custom experimental data:
+PepGroove ships with curated, reproducible training and validation datasets in `data/`, allowing all machine learning components to be retrained, verified, or fine-tuned on custom experimental data:
 
-### Protein-Peptide Complex Affinity Dataset (`amp_screen/data/pdbbind_peptide_affinity_dataset.csv`)
+### Protein-Peptide Complex Affinity Dataset (`pepgroove/data/pdbbind_peptide_affinity_dataset.csv`)
 - **Sample Cohort ($N=1,451$):** Curated hybrid corpus of protein-peptide complexes across **283 distinct receptor families** (`1,054` PDBbind v2020 + PepBDB entries across 52 families plus `397` non-immunology PPB-Affinity verified hetero-peptide 3D wwPDB complexes across 237 families, including `744` verified hetero-peptide 3D complexes, `109` cyclic peptides, and `39` covalent-contact complexes) with experimentally measured $K_d$/$K_i$/$\text{IC}_{50}$ ($\text{p}K_d$ values).
 - **Features:** 96 leak-free structural/physical/sequence dimensions + 32D PCA-16 ESM-2 PLM embeddings + 2D cyclic/covalent topology flags (`71D` Sequence+PLM+Topology tower and `130D` Verified-3D structural tower).
 - **Zero-Fold-, Zero-Checkpoint-, & Zero-Target-Leakage Nested Cross-Validation (5×4 GroupKFold across 283 Receptor Families):**
@@ -589,7 +589,7 @@ AMP-Screen ships with curated, reproducible training and validation datasets in 
   python train_ml_model.py
 
   # Or, specifying paths explicitly (using the canonical package-data locations):
-  python train_ml_model.py --data amp_screen/data/pdbbind_peptide_affinity_dataset.csv --output amp_screen/data/trained_complex_ensemble.joblib
+  python train_ml_model.py --data pepgroove/data/pdbbind_peptide_affinity_dataset.csv --output pepgroove/data/trained_complex_ensemble.joblib
   ```
 
 ---
@@ -608,7 +608,7 @@ python run_benchmarks.py
 # 3. Run Prospective Blind External Validation Benchmark Suite (52 zero-overlap complexes)
 python run_external_benchmark.py
 
-# 4. Run Complete Automated Test Suite (63 unit & integration tests)
+# 4. Run Complete Automated Test Suite (64 tests: 63 passed, 1 skipped optional OpenBabel)
 pytest tests/
 ```
 
@@ -616,23 +616,22 @@ pytest tests/
 
 ## 📝 Manuscript & Publications
 
-A complete, submission-ready manuscript formatted for ***Bioinformatics* (Oxford Academic)** is available in the repository:
-- **Application Note (Markdown):** [`manuscript/Bioinformatics_Application_Note.md`](manuscript/Bioinformatics_Application_Note.md)
-- **Application Note (LaTeX Source):** [`manuscript/Bioinformatics_Application_Note.tex`](manuscript/Bioinformatics_Application_Note.tex)
+A complete manuscript formatted for ***Bioinformatics* (Oxford Academic)** is available in the repository:
+- **Manuscript (Markdown):** [`manuscript/Bioinformatics_Application_Note.md`](manuscript/Bioinformatics_Application_Note.md)
 - **Supplementary Information:** [`manuscript/Supplementary_Information.md`](manuscript/Supplementary_Information.md)
 
 ---
 
 ## 📚 Citation
 
-If you use **AMP-Screen** in your research, please cite:
+If you use **PepGroove** in your research, please cite:
 
 ```bibtex
-@software{amp_screen_2026,
+@software{pepgroove_2026,
   author = {Singh, Ankur},
-  title = {AMP-Screen: High-Throughput AlphaFold & Biophysics-Grounded Protein-Peptide Virtual Screening, 7-Ray PSP Multi-Pocket Blind Docking, Physics Engine, & In Silico Lead Optimizer},
+  title = {PepGroove: CPU-Only Rigid-Conformer Groove Docking and Cross-Target Binding Free-Energy Estimation for Protein–Peptide Complexes},
   url = {https://github.com/Your-Random-Variable/amp-screen},
-  version = {1.13.0},
+  version = {1.14.0},
   year = {2026}
 }
 ```

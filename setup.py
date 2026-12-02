@@ -1,16 +1,16 @@
 from setuptools import setup, find_packages
 
 setup(
-    name="amp-screen",
-    version="1.13.0",
-    description="High-Throughput AlphaFold & Biophysics-Grounded Protein-Peptide Virtual Screening, 7-Ray PSP Multi-Pocket Blind Docking, Physics Engine, & In Silico Lead Optimizer",
+    name="pepgroove",
+    version="1.14.0",
+    description="PepGroove: CPU-Only Rigid-Conformer Groove Docking and Cross-Target Binding Free-Energy Estimation for Protein-Peptide Complexes",
     long_description=open("README.md", encoding="utf-8").read(),
     long_description_content_type="text/markdown",
     author="Ankur Singh",
     url="https://github.com/Your-Random-Variable/amp-screen",
     packages=find_packages(),
     package_data={
-        "amp_screen": ["data/*"],
+        "pepgroove": ["data/*"],
     },
     include_package_data=True,
     python_requires=">=3.9",
@@ -45,8 +45,9 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "amp-screen = amp_screen.cli:main",
-            "af-amp-screen = amp_screen.cli:main",
+            "pepgroove = pepgroove.cli:main",
+            "amp-screen = pepgroove.cli:main",
+            "af-amp-screen = pepgroove.cli:main",
         ],
     },
     license="MIT",

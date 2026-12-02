@@ -25,9 +25,9 @@ HAS_OPENBABEL = _HAS_OPENBABEL
 
 import PeptideBuilder
 
-from amp_screen.utils import logger, ensure_dir, clean_sequence
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.amp_analyzer import (
+from pepgroove.utils import logger, ensure_dir, clean_sequence
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.amp_analyzer import (
     analyze_complex_contacts,
     analyze_cocomplex_contacts,
     calculate_conformational_entropy_penalty,
@@ -218,15 +218,71 @@ def mutate_peptide_residue(
 
     res.name = three_letter
 
-    # Add new sidechain atoms
+    # Compute initial mapped heavy-atom coordinates (keeping backbone N, CA, C, O intact)
+    ca_pos = np.array(bb_atoms["CA"], dtype=float)
+    mapped_sidechain = []
+    cb_pos = None
     for name, elem, coords in ideal_atoms:
         if elem == "H" or name in ("N", "CA", "C", "O"):
             continue
         new_pos = coords @ r.T + t
+        mapped_sidechain.append((name, elem, new_pos))
+        if name == "CB":
+            cb_pos = new_pos
+
+    # 12-angle chi1 scan (30 deg steps around CA-CB) for sidechains extending past CB
+    rotatable = [x for x in mapped_sidechain if x[0] != "CB"]
+    if cb_pos is not None and rotatable:
+        axis = cb_pos - ca_pos
+        norm_ax = float(np.linalg.norm(axis))
+        if norm_ax > 1e-6:
+            u = axis / norm_ax
+            # Gather surrounding heavy atoms (partner chains + non-self residues in target_chain)
+            env_coords = []
+            for ch in model:
+                for other_idx, other_res in enumerate(ch):
+                    if ch.name == chain_id and other_idx == res_idx:
+                        continue
+                    for at in other_res:
+                        if at.element.name != "H":
+                            env_coords.append([at.pos.x, at.pos.y, at.pos.z])
+            if env_coords:
+                env_arr = np.asarray(env_coords, dtype=float)
+                # Filter environment within 12 A of CB for speed
+                near = env_arr[np.linalg.norm(env_arr - cb_pos, axis=1) <= 12.0]
+                if len(near) > 0:
+                    K = np.array([
+                        [0.0, -u[2], u[1]],
+                        [u[2], 0.0, -u[0]],
+                        [-u[1], u[0], 0.0],
+                    ])
+                    K2 = K @ K
+                    best_score = float("inf")
+                    best_rot_sc = mapped_sidechain
+                    rot_pts = np.array([x[2] for x in rotatable], dtype=float) - cb_pos
+                    for deg in range(0, 360, 30):
+                        th = np.deg2rad(deg)
+                        R_chi = np.eye(3) + np.sin(th) * K + (1.0 - np.cos(th)) * K2
+                        cand_pts = rot_pts @ R_chi.T + cb_pos
+                        # Distance matrix (n_rot, n_near)
+                        dmat = np.linalg.norm(cand_pts[:, None, :] - near[None, :, :], axis=2)
+                        clash = float(np.sum(np.maximum(0.0, 2.8 - dmat) ** 2))
+                        contact = float(np.sum((dmat >= 2.8) & (dmat <= 4.5)))
+                        sc_energy = clash * 10.0 - 0.05 * contact
+                        if sc_energy < best_score:
+                            best_score = sc_energy
+                            best_rot_sc = [
+                                (name, elem, pos if name == "CB" else ((pos - cb_pos) @ R_chi.T + cb_pos))
+                                for name, elem, pos in mapped_sidechain
+                            ]
+                    mapped_sidechain = best_rot_sc
+
+    # Add new sidechain atoms
+    for name, elem, new_pos in mapped_sidechain:
         atom = gemmi.Atom()
         atom.name = name
         atom.element = gemmi.Element(elem)
-        atom.pos = gemmi.Position(new_pos[0], new_pos[1], new_pos[2])
+        atom.pos = gemmi.Position(float(new_pos[0]), float(new_pos[1]), float(new_pos[2]))
         res.add_atom(atom)
 
     return st
@@ -357,7 +413,7 @@ class LeadOptimizer:
 
                 delta_haddock = round(phys["haddock_score"] - self.baseline_physics["haddock_score"], 2)
                 # In alanine scanning: positive delta means binding got WORSE without the sidechain (it was a hotspot)
-                delta_delta_g = round(HADDOCK_TO_DG * delta_haddock, 2)
+                delta_delta_g = round(float(np.clip(HADDOCK_TO_DG * delta_haddock, -6.0, 6.0)), 2)
                 delta_bsa = round(phys["bsa"] - self.baseline_physics["bsa"], 1)
 
                 if delta_delta_g >= 1.2 or delta_haddock >= 4.0:
@@ -482,8 +538,8 @@ class LeadOptimizer:
                 delta_edesolv = round(phys["e_desolv"] - self.baseline_physics["e_desolv"], 2)
                 delta_bsa = round(phys["bsa"] - self.baseline_physics["bsa"], 1)
 
-                # Predicted DeltaDelta G (kcal/mol): negative = favorable affinity boost
-                delta_delta_g = round(HADDOCK_TO_DG * delta_haddock, 2)
+                # Predicted DeltaDelta G (kcal/mol): negative = favorable affinity boost, clamped to [-6, +6]
+                delta_delta_g = round(float(np.clip(HADDOCK_TO_DG * delta_haddock, -6.0, 6.0)), 2)
                 pred_dg = round(self.baseline_dg + delta_delta_g, 2)
 
                 # Solution Kd with entropy penalty

@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "amp-screen"
-version = "1.13.0"
-description = "High-Throughput AlphaFold & Biophysics-Grounded Protein-Peptide Virtual Screening, 7-Ray PSP Multi-Pocket Blind Docking, Physics Engine, & In Silico Lead Optimizer"
+name = "pepgroove"
+version = "1.14.0"
+description = "PepGroove: CPU-Only Rigid-Conformer Groove Docking and Cross-Target Binding Free-Energy Estimation for Protein-Peptide Complexes"
 readme = "README.md"
 authors = [{ name = "Ankur Singh" }]
 license = "MIT"
@@ -53,8 +53,9 @@ all = [
 ]
 
 [project.scripts]
-amp-screen = "amp_screen.cli:main"
-af-amp-screen = "amp_screen.cli:main"
+pepgroove = "pepgroove.cli:main"
+amp-screen = "pepgroove.cli:main"
+af-amp-screen = "pepgroove.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -67,5 +68,5 @@ markers = [
 ]
 
 [tool.setuptools.package-data]
-amp_screen = ["data/*"]
+pepgroove = ["data/*"]
 

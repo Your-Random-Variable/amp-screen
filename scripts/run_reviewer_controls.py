@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Comprehensive Reviewer Statistical Controls & Baselines for AMP-Screen (v1.13.0).
+Comprehensive Reviewer Statistical Controls & Baselines for AMP-Screen (v1.14.0).
 
 Computes and saves benchmarks/reviewer_controls_report.json:
   1. Bootstrap 95% CIs (2,000 resamples) for Cohorts 1-4 (Crystal & End-to-End De Novo Docked),
@@ -30,15 +30,15 @@ from sklearn.metrics import roc_auc_score
 import catboost as cb
 import lightgbm as lgb
 
-from amp_screen.amp_analyzer import (
+from pepgroove.amp_analyzer import (
     analyze_cocomplex_contacts,
     calculate_boman_index,
     calculate_hydrophobic_moment,
     calculate_net_charge,
     estimate_solution_affinity,
 )
-from amp_screen.docking_engine import dock_single_peptide_geometric
-from amp_screen.ml_scorer import (
+from pepgroove.docking_engine import dock_single_peptide_geometric
+from pepgroove.ml_scorer import (
     FEATURE_NAMES,
     RT_LN10,
     SEQUENCE_ONLY_FEATURES,
@@ -47,14 +47,14 @@ from amp_screen.ml_scorer import (
     extract_complex_features,
     extract_structural_fingerprint,
 )
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.structure_builder import (
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.structure_builder import (
     build_biophysical_peptide,
     predict_secondary_structure_propensity,
 )
 
-DATA_CSV = Path("amp_screen/data/pdbbind_peptide_affinity_dataset.csv")
-EMB_NPZ = Path("amp_screen/data/training_esm2_embeddings.npz")
+DATA_CSV = Path("pepgroove/data/pdbbind_peptide_affinity_dataset.csv")
+EMB_NPZ = Path("pepgroove/data/training_esm2_embeddings.npz")
 EXT_DIR = Path("benchmarks/external_test_set")
 OUT_JSON = Path("benchmarks/reviewer_controls_report.json")
 

@@ -7,8 +7,8 @@ import tempfile
 import unittest
 import joblib
 
-from amp_screen.utils import get_default_model_path, get_default_dataset_path, get_default_manifest_path
-from amp_screen.ml_scorer import MLPeptideScorer
+from pepgroove.utils import get_default_model_path, get_default_dataset_path, get_default_manifest_path
+from pepgroove.ml_scorer import MLPeptideScorer
 
 
 class TestModelPackaging(unittest.TestCase):

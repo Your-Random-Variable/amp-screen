@@ -1,5 +1,5 @@
 """
-Command-Line Interface (CLI) for AMP-Screen.
+Command-Line Interface (CLI) for PepGroove.
 High-throughput Protein-Peptide & AMP Virtual Screening Pipeline with AlphaFold integration.
 """
 
@@ -10,14 +10,14 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 import gemmi
 
-from amp_screen import __version__
-from amp_screen.utils import logger, read_fasta, ensure_dir, which_tool, AA_3TO1, is_uniprot_accession
-from amp_screen.structure_builder import batch_fold_peptides, fetch_rcsb_pdb, predict_secondary_structure_propensity
-from amp_screen.receptor_prep import clean_receptor_pdb, calculate_grid_box, detect_surface_cavities
-from amp_screen.peptide_prep import prepare_native_peptides, create_docked_pristine_pdb
-from amp_screen.docking_engine import run_parallel_screening
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.amp_analyzer import (
+from pepgroove import __version__
+from pepgroove.utils import logger, read_fasta, ensure_dir, which_tool, AA_3TO1, is_uniprot_accession
+from pepgroove.structure_builder import batch_fold_peptides, fetch_rcsb_pdb, predict_secondary_structure_propensity
+from pepgroove.receptor_prep import clean_receptor_pdb, calculate_grid_box, detect_surface_cavities
+from pepgroove.peptide_prep import prepare_native_peptides, create_docked_pristine_pdb
+from pepgroove.docking_engine import run_parallel_screening
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.amp_analyzer import (
     calculate_net_charge,
     calculate_hydrophobic_moment,
     calculate_mean_hydrophobicity,
@@ -31,12 +31,12 @@ from amp_screen.amp_analyzer import (
     predict_hemolytic_risk_and_selectivity,
     estimate_solution_affinity
 )
-from amp_screen.reporter import (
+from pepgroove.reporter import (
     export_screening_report,
     create_cocomplex_pdb,
     generate_pockets_pymol_script
 )
-from amp_screen.ml_scorer import MLPeptideScorer
+from pepgroove.ml_scorer import MLPeptideScorer
 
 
 def run_multi_pocket_blind_docking(
@@ -56,9 +56,9 @@ def run_multi_pocket_blind_docking(
     4. Produces a comparative multi-pocket leaderboard, CSV summary, and color-coded PyMOL visualization.
     """
     import pandas as pd
-    from amp_screen.physics_engine import calculate_haddock_physics_score
-    from amp_screen.ml_scorer import MLPeptideScorer
-    from amp_screen.reporter import generate_pockets_pymol_script
+    from pepgroove.physics_engine import calculate_haddock_physics_score
+    from pepgroove.ml_scorer import MLPeptideScorer
+    from pepgroove.reporter import generate_pockets_pymol_script
 
     print("\n" + "="*125)
     print(f"      MULTI-POCKET BLIND DOCKING: SCREENING ACROSS {len(detected_pockets)} DRUGGABLE RECEPTOR POCKETS")
@@ -258,7 +258,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
         rec_pdb_path = clean_receptor_pdb(Path(receptor_arg), rec_pdb_path, receptor_chain=rec_chain)
     elif is_uniprot_accession(receptor_arg):
         # AlphaFold Database UniProt accession (e.g. Q9KPW0 or AF:Q9KPW0)
-        from amp_screen.alphafold import fetch_alphafold_target
+        from pepgroove.alphafold import fetch_alphafold_target
         uid = receptor_arg.split(":")[-1].strip().upper()
         af_res = fetch_alphafold_target(uid, out_pdb=rec_pdb_path, clean=True)
         rec_pdb_path = af_res["pdb_path"]
@@ -687,7 +687,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
                 try:
                     cpx_to_eval = Path(mode_cpx)
                     if getattr(args, "relax", False) and mode_idx == 1:
-                        from amp_screen.lead_optimizer import relax_complex_interface
+                        from pepgroove.lead_optimizer import relax_complex_interface
                         relaxed_cpx = cpx_to_eval.with_name(f"{cpx_to_eval.stem}_relaxed.pdb")
                         cpx_to_eval = relax_complex_interface(
                             cpx_to_eval,
@@ -803,7 +803,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
 
     # AlphaFold-Multimer auto-preparation for top hits
     if getattr(args, "af_multimer", False):
-        from amp_screen.alphafold import prepare_alphafold_multimer_inputs
+        from pepgroove.alphafold import prepare_alphafold_multimer_inputs
         af_out_dir = out_dir / "alphafold_multimer_inputs"
         ensure_dir(af_out_dir)
         st_rec = gemmi.read_structure(str(rec_pdb_path))
@@ -829,7 +829,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="amp-screen",
+        prog="pepgroove",
         description="High-Throughput AlphaFold & Biophysics-Grounded Protein-Peptide Virtual Screening, 7-Ray PSP Multi-Pocket Blind Docking, Physics Engine, & In Silico Lead Optimizer"
     )
     parser.add_argument("--version", "-v", action="version", version=f"%(prog)s {__version__}")
@@ -980,9 +980,9 @@ def main():
 def run_pockets_cli(args: argparse.Namespace) -> None:
     """CLI runner to detect, profile, and score the top druggable binding pockets on a receptor."""
     import pandas as pd
-    from amp_screen.receptor_prep import clean_receptor_pdb, detect_surface_cavities
-    from amp_screen.structure_builder import fetch_rcsb_pdb
-    from amp_screen.reporter import generate_pockets_pymol_script
+    from pepgroove.receptor_prep import clean_receptor_pdb, detect_surface_cavities
+    from pepgroove.structure_builder import fetch_rcsb_pdb
+    from pepgroove.reporter import generate_pockets_pymol_script
 
     out_dir = Path(args.output).resolve()
     ensure_dir(out_dir)
@@ -999,7 +999,7 @@ def run_pockets_cli(args: argparse.Namespace) -> None:
         rec_pdb_path = clean_receptor_pdb(Path(receptor_arg), rec_pdb_path, receptor_chain=rec_chain)
     elif is_uniprot_accession(receptor_arg):
         # AlphaFold Database UniProt accession (e.g. Q9KPW0 or AF:Q9KPW0)
-        from amp_screen.alphafold import fetch_alphafold_target
+        from pepgroove.alphafold import fetch_alphafold_target
         uid = receptor_arg.split(":")[-1].strip().upper()
         af_res = fetch_alphafold_target(uid, out_pdb=rec_pdb_path, clean=True)
         rec_pdb_path = af_res["pdb_path"]
@@ -1077,7 +1077,7 @@ def run_benchmark_cli(args: argparse.Namespace) -> None:
             run_external_benchmark(benchmarks_dir=b_dir)
             return
         except ImportError:
-            from amp_screen.benchmark import run_all_external_benchmarks
+            from pepgroove.benchmark import run_all_external_benchmarks
             run_all_external_benchmarks()
             return
 
@@ -1085,7 +1085,7 @@ def run_benchmark_cli(args: argparse.Namespace) -> None:
         try:
             from run_benchmarks import run_all_benchmarks
         except ImportError:
-            from amp_screen.benchmark import run_all_benchmarks
+            from pepgroove.benchmark import run_all_benchmarks
         b_dir = Path(args.benchmarks_dir).resolve()
         o_csv = b_dir / "benchmark_results.csv"
         run_all_benchmarks(b_dir, o_csv)
@@ -1095,7 +1095,7 @@ def run_benchmark_cli(args: argparse.Namespace) -> None:
         logger.error("Both --complex and --reference must be specified, or use --run-all to run the benchmark suite.")
         sys.exit(1)
 
-    from amp_screen.benchmark import evaluate_docked_complex
+    from pepgroove.benchmark import evaluate_docked_complex
     complex_pdb = Path(args.complex).resolve()
     ref_pdb = Path(args.reference).resolve()
     out_super = Path(args.out_superimposed).resolve() if args.out_superimposed else None
@@ -1129,7 +1129,7 @@ def run_benchmark_cli(args: argparse.Namespace) -> None:
 def run_lead_optimization_cli(args: argparse.Namespace) -> None:
     """CLI runner for in silico alanine scanning and lead optimization."""
     import pandas as pd
-    from amp_screen.lead_optimizer import LeadOptimizer
+    from pepgroove.lead_optimizer import LeadOptimizer
 
     complex_pdb = Path(args.complex).resolve()
     out_dir = Path(args.output).resolve() if args.output else complex_pdb.parent / "lead_optimization"
@@ -1220,13 +1220,13 @@ def run_lead_optimization_cli(args: argparse.Namespace) -> None:
 def run_score_cli(args: argparse.Namespace) -> None:
     """CLI runner to score an existing protein-peptide complex."""
     import gemmi
-    from amp_screen.physics_engine import calculate_haddock_physics_score
-    from amp_screen.amp_analyzer import (
+    from pepgroove.physics_engine import calculate_haddock_physics_score
+    from pepgroove.amp_analyzer import (
         analyze_complex_contacts,
         estimate_solution_affinity
     )
-    from amp_screen.ml_scorer import MLPeptideScorer
-    from amp_screen.lead_optimizer import relax_complex_interface, AA_3TO1
+    from pepgroove.ml_scorer import MLPeptideScorer
+    from pepgroove.lead_optimizer import relax_complex_interface, AA_3TO1
 
     complex_pdb = Path(args.complex).resolve()
     if not complex_pdb.exists():
@@ -1322,7 +1322,7 @@ def run_score_cli(args: argparse.Namespace) -> None:
 def run_membrane_screening_cli(args: argparse.Namespace) -> None:
     """CLI runner for direct sequence-first membrane AMP screening."""
     import pandas as pd
-    from amp_screen.membrane_scorer import evaluate_membrane_activity
+    from pepgroove.membrane_scorer import evaluate_membrane_activity
 
     out_dir = Path(args.output).resolve()
     ensure_dir(out_dir)
@@ -1448,10 +1448,10 @@ def run_alphafold_cli(args: argparse.Namespace) -> None:
     subcmd = getattr(args, "af_subcommand", None)
     if not subcmd:
         print("Please specify an AlphaFold subcommand: fetch, prep, or score.")
-        print("Run 'amp-screen alphafold --help' for usage.")
+        print("Run 'pepgroove alphafold --help' for usage.")
         return
 
-    from amp_screen.alphafold import (
+    from pepgroove.alphafold import (
         fetch_alphafold_target,
         fetch_uniprot_sequence,
         prepare_alphafold_multimer_inputs,
@@ -1525,7 +1525,7 @@ def run_alphafold_cli(args: argparse.Namespace) -> None:
         print("  1. To run on AlphaFold 3 Server: Upload the JSON to https://alphafoldserver.com")
         print(f"  2. To run with ColabFold: Execute 'bash {inputs['runner_script'].name}' or upload FASTA to Google ColabFold")
         print("  3. Once folded, score the complex with:")
-        print(f"     amp-screen alphafold score --complex <predicted_complex.pdb> --target-chain A --pep-chain B\n")
+        print(f"     pepgroove alphafold score --complex <predicted_complex.pdb> --target-chain A --pep-chain B\n")
 
     elif subcmd == "score":
         import pandas as pd

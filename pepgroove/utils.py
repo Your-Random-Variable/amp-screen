@@ -26,7 +26,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%H:%M:%S"
 )
-logger = logging.getLogger("amp_screen")
+logger = logging.getLogger("pepgroove")
 
 VALID_AMINO_ACIDS = set("ACDEFGHIKLMNPQRSTVWY")
 
@@ -136,7 +136,7 @@ def get_default_model_path() -> Optional[Path]:
     Locates the default trained complex affinity ensemble model (.joblib).
     Checks package data directory first (for installed wheels), then parent repo data directory.
     """
-    # 1. Check inside package data (installed wheel location: amp_screen/data/)
+    # 1. Check inside package data (installed wheel location: pepgroove/data/)
     pkg_data = Path(__file__).resolve().parent / "data" / "trained_complex_ensemble.joblib"
     if pkg_data.exists():
         return pkg_data
@@ -144,7 +144,7 @@ def get_default_model_path() -> Optional[Path]:
     # 2. Check importlib.resources (Python 3.9+)
     try:
         import importlib.resources as pkg_resources
-        ref = pkg_resources.files("amp_screen").joinpath("data", "trained_complex_ensemble.joblib")
+        ref = pkg_resources.files("pepgroove").joinpath("data", "trained_complex_ensemble.joblib")
         if ref.is_file():
             return Path(str(ref))
     except Exception:
@@ -169,7 +169,7 @@ def get_default_dataset_path() -> Optional[Path]:
 
     try:
         import importlib.resources as pkg_resources
-        ref = pkg_resources.files("amp_screen").joinpath("data", "pdbbind_peptide_affinity_dataset.csv")
+        ref = pkg_resources.files("pepgroove").joinpath("data", "pdbbind_peptide_affinity_dataset.csv")
         if ref.is_file():
             return Path(str(ref))
     except Exception:
@@ -193,7 +193,7 @@ def get_default_manifest_path() -> Optional[Path]:
 
     try:
         import importlib.resources as pkg_resources
-        ref = pkg_resources.files("amp_screen").joinpath("data", "training_set_source_manifest.csv")
+        ref = pkg_resources.files("pepgroove").joinpath("data", "training_set_source_manifest.csv")
         if ref.is_file():
             return Path(str(ref))
     except Exception:

@@ -1,9 +1,18 @@
 # Changelog
 
-All notable changes to **AMP-Screen** (`amp-screen` / `af-amp-screen`) will be documented in this file.
+All notable changes to **PepGroove** (formerly `AMP-Screen` / `amp-screen`; backwards-compatible CLI and import aliases preserved) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.14.0] - 2026-12-01
+### Changed
+- **Project Rename (`PepGroove` / `pepgroove`)**: Renamed canonical Python package and CLI entrypoint from `amp_screen` / `amp-screen` to `pepgroove` while retaining a compatibility shim (`amp_screen`) and legacy CLI console aliases (`amp-screen`, `af-amp-screen`).
+- **Lead Optimization (`pepgroove/lead_optimizer.py`)**: Added 12-angle $\chi_1$ side-chain rotamer clash scan ($30^\circ$ steps around $C_\alpha\text{–}C_\beta$) in `mutate_peptide_residue` and clamped $\Delta\Delta G_{\text{pred}} = \text{clip}(0.15\cdot\Delta E, -6.0, +6.0)\text{ kcal/mol}$, eliminating single-mutant steric explosion outliers on SKEMPI 2.0 (`r = 0.391`, `rho = 0.674`, `MAE = 1.413 kcal/mol` across `N=55` binary peptide mutations).
+- **DockQ Metric (`pepgroove/benchmark.py`)**: Added continuous `dockq` computation alongside official CAPRI metrics (`median DockQ = 0.252`, `53.8% [28/52] >= 0.23` on `N=52` de novo docking).
+- **Pre-Submission Controls & Manuscript Overhaul**: Added blind 7-ray LIGSITE pocket-detection recall (`N=52`), complex & receptor-family-cluster bootstrap CIs, 1,000-permutation receptor controls (C1/C3/C4), Holm–Bonferroni corrected Steiger tests, `PRODIGY v2.5.1` on crystal and de novo poses, 1,451-complex `GroupKFold` CV ablations, and SKEMPI 2.0 trivial/cluster-robust baselines.
+
+---
 
 ## [1.13.0] - 2026-11-30
 ### Added

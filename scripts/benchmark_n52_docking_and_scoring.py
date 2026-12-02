@@ -18,10 +18,10 @@ import gemmi
 import numpy as np
 import pandas as pd
 
-from amp_screen.benchmark import evaluate_docked_complex
-from amp_screen.docking_engine import dock_single_peptide_geometric
-from amp_screen.ml_scorer import MLPeptideScorer
-from amp_screen.structure_builder import (
+from pepgroove.benchmark import evaluate_docked_complex
+from pepgroove.docking_engine import dock_single_peptide_geometric
+from pepgroove.ml_scorer import MLPeptideScorer
+from pepgroove.structure_builder import (
     build_biophysical_peptide,
     predict_secondary_structure_propensity,
 )
@@ -61,6 +61,7 @@ def _capri_summary(df_res: pd.DataFrame, prefix: str) -> dict:
     n = len(df_res)
     acc_plus = sum(tiers.get(t, 0) for t in ("High (***)", "Medium (**)", "Acceptable (*)"))
     med_plus = sum(tiers.get(t, 0) for t in ("High (***)", "Medium (**)"))
+    dq_col = f"{prefix}_dockq"
     return {
         "n": n,
         "median_l_rmsd_bb": round(float(df_res[f"{prefix}_l_rmsd_bb"].median()), 2),
@@ -69,6 +70,9 @@ def _capri_summary(df_res: pd.DataFrame, prefix: str) -> dict:
         "mean_i_rmsd": round(float(df_res[f"{prefix}_i_rmsd"].mean()), 2),
         "median_f_nat_pct": round(float(df_res[f"{prefix}_f_nat"].median() * 100.0), 1),
         "mean_f_nat_pct": round(float(df_res[f"{prefix}_f_nat"].mean() * 100.0), 1),
+        "median_dockq": round(float(df_res[dq_col].median()), 3) if dq_col in df_res else None,
+        "dockq_ge_023_count": int((df_res[dq_col] >= 0.23).sum()) if dq_col in df_res else None,
+        "dockq_ge_023_pct": round(float(100.0 * (df_res[dq_col] >= 0.23).mean()), 1) if dq_col in df_res else None,
         "i_rmsd_lt_4_count": int((df_res[f"{prefix}_i_rmsd"] <= 4.0).sum()),
         "acceptable_or_better": int(acc_plus),
         "acceptable_or_better_pct": round(100.0 * acc_plus / n, 1),
@@ -159,11 +163,13 @@ def main():
                 "denovo_l_rmsd_bb": float(capri_dn["l_rmsd_backbone"]),
                 "denovo_i_rmsd": float(capri_dn["i_rmsd"]),
                 "denovo_f_nat": float(capri_dn["f_nat"]),
+                "denovo_dockq": float(capri_dn["dockq"]),
                 "denovo_capri": str(capri_dn["capri_quality"]),
                 "denovo_ml_delta_g": float(score_dn["ml_delta_g"]),
                 "bound_l_rmsd_bb": float(capri_bd["l_rmsd_backbone"]),
                 "bound_i_rmsd": float(capri_bd["i_rmsd"]),
                 "bound_f_nat": float(capri_bd["f_nat"]),
+                "bound_dockq": float(capri_bd["dockq"]),
                 "bound_capri": str(capri_bd["capri_quality"]),
                 "bound_ml_delta_g": float(score_bd["ml_delta_g"]),
             })

@@ -1,6 +1,6 @@
-# Contributing to AMP-Screen
+# Contributing to PepGroove
 
-Thank you for your interest in contributing to **AMP-Screen**! We welcome contributions ranging from bug fixes and feature enhancements to new benchmark complexes and documentation improvements.
+Thank you for your interest in contributing to **PepGroove**! We welcome contributions ranging from bug fixes and feature enhancements to new benchmark complexes and documentation improvements.
 
 ---
 
@@ -17,7 +17,7 @@ cd amp-screen
 **Using Conda (Recommended):**
 ```bash
 conda env create -f environment.yml
-conda activate amp-screen
+conda activate pepgroove
 ```
 
 **Using Pip / venv:**

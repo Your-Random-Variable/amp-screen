@@ -13,9 +13,9 @@ from typing import Dict, List, Optional, Any, Tuple
 import pandas as pd
 import gemmi
 
-from amp_screen.utils import logger, ensure_dir
-from amp_screen.peptide_prep import create_docked_pristine_pdb
-from amp_screen.html_reporter import generate_interactive_html_report
+from pepgroove.utils import logger, ensure_dir
+from pepgroove.peptide_prep import create_docked_pristine_pdb
+from pepgroove.html_reporter import generate_interactive_html_report
 
 
 def estimate_kd(affinity_kcal_mol: float, temp_kelvin: float = 298.15) -> str:
@@ -150,7 +150,7 @@ def generate_pymol_script(
     ensure_dir(script_path.parent)
 
     lines = [
-        "# PyMOL Visualization Script for AMP-Screen Hits",
+        "# PyMOL Visualization Script for PepGroove Hits",
         "reinitialize",
         "bg_color white",
         "set ray_shadows, 0",
@@ -195,7 +195,7 @@ def generate_pymol_script(
         "zoom pocket_1, 6.0",
         "set dash_gap, 0.2",
         "set dash_width, 2.5",
-        "message 'Loaded AMP-Screen top hits successfully!'"
+        "message 'Loaded PepGroove top hits successfully!'"
     ])
 
     script_path.write_text("\n".join(lines), encoding="utf-8")
@@ -321,7 +321,7 @@ def generate_pockets_pymol_script(
     ]
 
     lines = [
-        "# PyMOL Visualization Script for AMP-Screen Multi-Pocket Cavities",
+        "# PyMOL Visualization Script for PepGroove Multi-Pocket Cavities",
         "reinitialize",
         "bg_color white",
         "set ray_shadows, 0",

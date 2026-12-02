@@ -1,5 +1,5 @@
 """
-ESM-2 Protein Language Model Embedding Utility for AMP-Screen.
+ESM-2 Protein Language Model Embedding Utility for PepGroove.
 Computes sequence-level 320-dimensional ESM-2 representations (facebook/esm2_t6_8M_UR50D)
 for both peptides and target receptors with in-memory LRU caching and graceful
 offline/fallback handling.
@@ -11,7 +11,7 @@ from typing import Optional, Sequence, Dict
 import numpy as np
 import gemmi
 
-from amp_screen.utils import AA_3TO1, logger
+from pepgroove.utils import AA_3TO1, logger
 
 ESM_MODEL_NAME = "facebook/esm2_t6_8M_UR50D"
 ESM_EMBEDDING_DIM = 320

@@ -23,14 +23,14 @@ from data.generate_expanded_dataset import (
     MANIFEST_CSV,
     BENCHMARKS_DIR
 )
-from amp_screen.amp_analyzer import (
+from pepgroove.amp_analyzer import (
     calculate_net_charge,
     calculate_hydrophobic_moment,
     calculate_boman_index,
     calculate_isoelectric_point,
     clean_sequence
 )
-from amp_screen.ml_scorer import (
+from pepgroove.ml_scorer import (
     FEATURE_NAMES,
     ELEMENT_PAIRS,
     extract_complex_features

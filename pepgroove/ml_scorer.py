@@ -15,9 +15,9 @@ import gemmi
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor, ExtraTreesRegressor
 import joblib
 
-from amp_screen.utils import logger, AA_3TO1, get_default_model_path
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.amp_analyzer import (
+from pepgroove.utils import logger, AA_3TO1, get_default_model_path
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.amp_analyzer import (
     analyze_cocomplex_contacts,
     calculate_net_charge,
     calculate_hydrophobic_moment,
@@ -515,7 +515,7 @@ class MLPeptideScorer:
             self.meta_ridge_weights = data.get("meta_ridge_weights")
             if "dl" in data and data["dl"] is not None:
                 try:
-                    from amp_screen.deep_model import DeepAffinityRegressor
+                    from pepgroove.deep_model import DeepAffinityRegressor
                     self.dl_model = DeepAffinityRegressor.from_dict(data["dl"])
                 except Exception as e:
                     logger.warning(f"Could not initialize Deep Learning model: {e}")
@@ -706,7 +706,7 @@ class MLPeptideScorer:
         X_input = np.array([feat_vec])
 
         if self.use_esm_plm and self.pca_pep is not None and self.pca_rec is not None:
-            from amp_screen.esm_embedder import embed_sequence_cached, extract_receptor_sequence
+            from pepgroove.esm_embedder import embed_sequence_cached, extract_receptor_sequence
             pep_seq_clean = clean_sequence(seq) if seq else ""
             rec_seq_clean = extract_receptor_sequence(complex_pdb, receptor_chain=receptor_chain)
             pep_emb = embed_sequence_cached(pep_seq_clean) if pep_seq_clean else None

@@ -33,7 +33,7 @@ def main():
     print("=" * 90 + "\n")
 
     cmd = [
-        sys.executable, "-m", "amp_screen.cli", "run",
+        sys.executable, "-m", "pepgroove.cli", "run",
         "--receptor", str(receptor_pdb),
         "--rec-chain", "A",
         "--library", str(peptide_fasta),

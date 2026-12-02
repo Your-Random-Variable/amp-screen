@@ -19,8 +19,8 @@ from sklearn.ensemble import RandomForestRegressor, ExtraTreesRegressor
 import catboost as cb
 import lightgbm as lgb
 
-from amp_screen.ml_scorer import FEATURE_NAMES, RT_LN10
-from amp_screen.utils import get_default_dataset_path
+from pepgroove.ml_scorer import FEATURE_NAMES, RT_LN10
+from pepgroove.utils import get_default_dataset_path
 
 
 BENCHMARK_14_PDBS = [

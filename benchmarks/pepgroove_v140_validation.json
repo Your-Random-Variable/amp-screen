@@ -1,0 +1,754 @@
+{
+  "runtime_s": 929.8,
+  "blind_ligsite_pocket_recall": {
+    "n": 52,
+    "top1_le_8a_pct": 9.6,
+    "top1_le_10a_pct": 15.4,
+    "top1_median_dist_a": 20.6,
+    "top1_mean_iface_res_recall": 0.476,
+    "top5_le_8a_pct": 25.0,
+    "top5_le_10a_pct": 42.3,
+    "top5_median_dist_a": 10.93,
+    "top5_mean_iface_res_recall": 0.931
+  },
+  "table1_bootstrap_and_cluster_boot": {
+    "C1 Crystal": {
+      "n": 52,
+      "r": 0.558,
+      "rho": 0.486,
+      "mae": 1.38,
+      "auc_100nm": 0.779,
+      "pos_100nm": "15/52",
+      "auc_1um": 0.75,
+      "pos_1um": "27/52",
+      "complex_boot": {
+        "r_ci95": [
+          0.314,
+          0.732
+        ],
+        "rho_ci95": [
+          0.212,
+          0.689
+        ],
+        "mae_ci95": [
+          1.124,
+          1.653
+        ],
+        "auc_100nm_ci95": [
+          0.615,
+          0.909
+        ],
+        "auc_1um_ci95": [
+          0.598,
+          0.871
+        ]
+      },
+      "n_clusters": 33,
+      "cluster_boot": {
+        "r_ci95": [
+          0.269,
+          0.746
+        ],
+        "rho_ci95": [
+          0.172,
+          0.735
+        ],
+        "mae_ci95": [
+          1.094,
+          1.677
+        ],
+        "auc_100nm_ci95": [
+          0.617,
+          0.921
+        ],
+        "auc_1um_ci95": [
+          0.56,
+          0.912
+        ]
+      }
+    },
+    "C1 DeNovo": {
+      "n": 52,
+      "r": 0.592,
+      "rho": 0.571,
+      "mae": 1.38,
+      "auc_100nm": 0.837,
+      "pos_100nm": "15/52",
+      "auc_1um": 0.767,
+      "pos_1um": "27/52",
+      "complex_boot": {
+        "r_ci95": [
+          0.402,
+          0.748
+        ],
+        "rho_ci95": [
+          0.36,
+          0.733
+        ],
+        "mae_ci95": [
+          1.098,
+          1.698
+        ],
+        "auc_100nm_ci95": [
+          0.711,
+          0.936
+        ],
+        "auc_1um_ci95": [
+          0.623,
+          0.887
+        ]
+      },
+      "n_clusters": 33,
+      "cluster_boot": {
+        "r_ci95": [
+          0.385,
+          0.745
+        ],
+        "rho_ci95": [
+          0.327,
+          0.75
+        ],
+        "mae_ci95": [
+          1.05,
+          1.768
+        ],
+        "auc_100nm_ci95": [
+          0.723,
+          0.947
+        ],
+        "auc_1um_ci95": [
+          0.617,
+          0.897
+        ]
+      }
+    },
+    "C2 Crystal": {
+      "n": 49,
+      "r": 0.556,
+      "rho": 0.466,
+      "mae": 1.23,
+      "auc_100nm": 0.775,
+      "pos_100nm": "12/49",
+      "auc_1um": 0.742,
+      "pos_1um": "24/49",
+      "complex_boot": {
+        "r_ci95": [
+          0.315,
+          0.723
+        ],
+        "rho_ci95": [
+          0.199,
+          0.665
+        ],
+        "mae_ci95": [
+          1.02,
+          1.452
+        ],
+        "auc_100nm_ci95": [
+          0.602,
+          0.912
+        ],
+        "auc_1um_ci95": [
+          0.586,
+          0.87
+        ]
+      },
+      "n_clusters": 31,
+      "cluster_boot": {
+        "r_ci95": [
+          0.263,
+          0.737
+        ],
+        "rho_ci95": [
+          0.146,
+          0.722
+        ],
+        "mae_ci95": [
+          0.984,
+          1.449
+        ],
+        "auc_100nm_ci95": [
+          0.613,
+          0.925
+        ],
+        "auc_1um_ci95": [
+          0.545,
+          0.91
+        ]
+      }
+    },
+    "C2 DeNovo": {
+      "n": 49,
+      "r": 0.566,
+      "rho": 0.534,
+      "mae": 1.21,
+      "auc_100nm": 0.825,
+      "pos_100nm": "12/49",
+      "auc_1um": 0.751,
+      "pos_1um": "24/49",
+      "complex_boot": {
+        "r_ci95": [
+          0.347,
+          0.727
+        ],
+        "rho_ci95": [
+          0.295,
+          0.704
+        ],
+        "mae_ci95": [
+          0.984,
+          1.467
+        ],
+        "auc_100nm_ci95": [
+          0.673,
+          0.932
+        ],
+        "auc_1um_ci95": [
+          0.597,
+          0.871
+        ]
+      },
+      "n_clusters": 31,
+      "cluster_boot": {
+        "r_ci95": [
+          0.365,
+          0.719
+        ],
+        "rho_ci95": [
+          0.262,
+          0.723
+        ],
+        "mae_ci95": [
+          0.925,
+          1.5
+        ],
+        "auc_100nm_ci95": [
+          0.714,
+          0.955
+        ],
+        "auc_1um_ci95": [
+          0.589,
+          0.887
+        ]
+      }
+    },
+    "C3 Crystal": {
+      "n": 46,
+      "r": 0.572,
+      "rho": 0.463,
+      "mae": 1.22,
+      "auc_100nm": 0.777,
+      "pos_100nm": "11/46",
+      "auc_1um": 0.747,
+      "pos_1um": "21/46",
+      "complex_boot": {
+        "r_ci95": [
+          0.309,
+          0.744
+        ],
+        "rho_ci95": [
+          0.184,
+          0.676
+        ],
+        "mae_ci95": [
+          0.999,
+          1.446
+        ],
+        "auc_100nm_ci95": [
+          0.589,
+          0.925
+        ],
+        "auc_1um_ci95": [
+          0.584,
+          0.877
+        ]
+      },
+      "n_clusters": 31,
+      "cluster_boot": {
+        "r_ci95": [
+          0.281,
+          0.758
+        ],
+        "rho_ci95": [
+          0.135,
+          0.718
+        ],
+        "mae_ci95": [
+          0.977,
+          1.452
+        ],
+        "auc_100nm_ci95": [
+          0.627,
+          0.927
+        ],
+        "auc_1um_ci95": [
+          0.537,
+          0.923
+        ]
+      }
+    },
+    "C3 DeNovo": {
+      "n": 46,
+      "r": 0.582,
+      "rho": 0.534,
+      "mae": 1.2,
+      "auc_100nm": 0.83,
+      "pos_100nm": "11/46",
+      "auc_1um": 0.753,
+      "pos_1um": "21/46",
+      "complex_boot": {
+        "r_ci95": [
+          0.349,
+          0.746
+        ],
+        "rho_ci95": [
+          0.279,
+          0.715
+        ],
+        "mae_ci95": [
+          0.948,
+          1.447
+        ],
+        "auc_100nm_ci95": [
+          0.678,
+          0.951
+        ],
+        "auc_1um_ci95": [
+          0.595,
+          0.884
+        ]
+      },
+      "n_clusters": 31,
+      "cluster_boot": {
+        "r_ci95": [
+          0.367,
+          0.735
+        ],
+        "rho_ci95": [
+          0.254,
+          0.738
+        ],
+        "mae_ci95": [
+          0.901,
+          1.524
+        ],
+        "auc_100nm_ci95": [
+          0.725,
+          0.952
+        ],
+        "auc_1um_ci95": [
+          0.589,
+          0.897
+        ]
+      }
+    },
+    "C4 Crystal": {
+      "n": 22,
+      "r": 0.524,
+      "rho": 0.429,
+      "mae": 1.16,
+      "auc_100nm": 0.8,
+      "pos_100nm": "2/22",
+      "auc_1um": 0.752,
+      "pos_1um": "7/22",
+      "complex_boot": {
+        "r_ci95": [
+          0.194,
+          0.755
+        ],
+        "rho_ci95": [
+          0.015,
+          0.727
+        ],
+        "mae_ci95": [
+          0.882,
+          1.456
+        ],
+        "auc_100nm_ci95": [
+          0.599,
+          0.952
+        ],
+        "auc_1um_ci95": [
+          0.516,
+          0.952
+        ]
+      },
+      "n_clusters": 19,
+      "cluster_boot": {
+        "r_ci95": [
+          0.162,
+          0.795
+        ],
+        "rho_ci95": [
+          -0.08,
+          0.802
+        ],
+        "mae_ci95": [
+          0.871,
+          1.434
+        ],
+        "auc_100nm_ci95": [
+          0.608,
+          1.0
+        ],
+        "auc_1um_ci95": [
+          0.431,
+          1.0
+        ]
+      }
+    },
+    "C4 DeNovo": {
+      "n": 22,
+      "r": 0.561,
+      "rho": 0.502,
+      "mae": 0.94,
+      "auc_100nm": 0.9,
+      "pos_100nm": "2/22",
+      "auc_1um": 0.752,
+      "pos_1um": "7/22",
+      "complex_boot": {
+        "r_ci95": [
+          0.229,
+          0.789
+        ],
+        "rho_ci95": [
+          0.082,
+          0.789
+        ],
+        "mae_ci95": [
+          0.649,
+          1.265
+        ],
+        "auc_100nm_ci95": [
+          0.75,
+          1.0
+        ],
+        "auc_1um_ci95": [
+          0.47,
+          0.971
+        ]
+      },
+      "n_clusters": 19,
+      "cluster_boot": {
+        "r_ci95": [
+          0.229,
+          0.789
+        ],
+        "rho_ci95": [
+          0.105,
+          0.795
+        ],
+        "mae_ci95": [
+          0.632,
+          1.272
+        ],
+        "auc_100nm_ci95": [
+          0.778,
+          1.0
+        ],
+        "auc_1um_ci95": [
+          0.474,
+          0.979
+        ]
+      }
+    }
+  },
+  "steiger_holm_tests": [
+    {
+      "r1": 0.523,
+      "r2": 0.261,
+      "delta_r": 0.262,
+      "z": 2.058,
+      "test": "C1 Full Crystal vs PRODIGY Crystal (N=50)",
+      "p_raw": 0.039594,
+      "p_holm": 0.23757
+    },
+    {
+      "r1": 0.534,
+      "r2": 0.116,
+      "delta_r": 0.418,
+      "z": 2.995,
+      "test": "C3 Full Crystal vs PRODIGY Crystal (N=44)",
+      "p_raw": 0.0027416,
+      "p_holm": 0.021933
+    },
+    {
+      "r1": 0.564,
+      "r2": 0.025,
+      "delta_r": 0.539,
+      "z": 2.852,
+      "test": "C1 Full DeNovo vs PRODIGY DeNovo",
+      "p_raw": 0.004344,
+      "p_holm": 0.030408
+    },
+    {
+      "r1": 0.549,
+      "r2": -0.118,
+      "delta_r": 0.667,
+      "z": 3.105,
+      "test": "C3 Full DeNovo vs PRODIGY DeNovo",
+      "p_raw": 0.001901,
+      "p_holm": 0.017109
+    },
+    {
+      "r1": 0.558,
+      "r2": 0.596,
+      "delta_r": -0.038,
+      "z": -0.905,
+      "test": "C1 Full Crystal vs ESM-2 Only",
+      "p_raw": 0.36555,
+      "p_holm": 1.0
+    },
+    {
+      "r1": 0.572,
+      "r2": 0.606,
+      "delta_r": -0.034,
+      "z": -0.682,
+      "test": "C3 Full Crystal vs ESM-2 Only",
+      "p_raw": 0.49533,
+      "p_holm": 1.0
+    },
+    {
+      "r1": 0.524,
+      "r2": 0.467,
+      "delta_r": 0.056,
+      "z": 0.549,
+      "test": "C4 Full Crystal vs ESM-2 Only",
+      "p_raw": 0.58299,
+      "p_holm": 1.0
+    },
+    {
+      "r1": 0.592,
+      "r2": 0.558,
+      "delta_r": 0.035,
+      "z": 0.436,
+      "test": "C1 Full DeNovo vs Full Crystal",
+      "p_raw": 0.66318,
+      "p_holm": 1.0
+    },
+    {
+      "r1": 0.582,
+      "r2": 0.572,
+      "delta_r": 0.01,
+      "z": 0.101,
+      "test": "C3 Full DeNovo vs Full Crystal",
+      "p_raw": 0.9192,
+      "p_holm": 1.0
+    }
+  ],
+  "prodigy_denovo": {
+    "n_succeeded": 50,
+    "n_failed": 2,
+    "c1": {
+      "n": 50,
+      "r": 0.025,
+      "rho": -0.005,
+      "mae": 2.81,
+      "auc_100nm": 0.472,
+      "pos_100nm": "15/50",
+      "auc_1um": 0.501,
+      "pos_1um": "27/50",
+      "complex_boot": {
+        "r_ci95": [
+          -0.298,
+          0.347
+        ],
+        "rho_ci95": [
+          -0.324,
+          0.3
+        ],
+        "mae_ci95": [
+          2.335,
+          3.306
+        ],
+        "auc_100nm_ci95": [
+          0.291,
+          0.647
+        ],
+        "auc_1um_ci95": [
+          0.33,
+          0.67
+        ]
+      }
+    },
+    "c3": {
+      "n": 44,
+      "r": -0.118,
+      "rho": -0.094,
+      "mae": 2.55,
+      "auc_100nm": 0.38,
+      "pos_100nm": "11/44",
+      "auc_1um": 0.489,
+      "pos_1um": "21/44",
+      "complex_boot": {
+        "r_ci95": [
+          -0.413,
+          0.194
+        ],
+        "rho_ci95": [
+          -0.42,
+          0.235
+        ],
+        "mae_ci95": [
+          2.052,
+          3.033
+        ],
+        "auc_100nm_ci95": [
+          0.201,
+          0.581
+        ],
+        "auc_1um_ci95": [
+          0.306,
+          0.664
+        ]
+      }
+    },
+    "c4": {
+      "n": 21,
+      "r": -0.193,
+      "rho": -0.214,
+      "mae": 1.94,
+      "auc_100nm": 0.421,
+      "pos_100nm": "2/21",
+      "auc_1um": 0.49,
+      "pos_1um": "7/21",
+      "complex_boot": {
+        "r_ci95": [
+          -0.641,
+          0.24
+        ],
+        "rho_ci95": [
+          -0.637,
+          0.296
+        ],
+        "mae_ci95": [
+          1.344,
+          2.559
+        ],
+        "auc_100nm_ci95": [
+          0.0,
+          0.9
+        ],
+        "auc_1um_ci95": [
+          0.224,
+          0.776
+        ]
+      }
+    }
+  },
+  "receptor_permutations_1000": {
+    "C1": {
+      "obs_r": 0.557,
+      "perm_rec_esm2_only": {
+        "mean": 0.452,
+        "sd": 0.04,
+        "p": 0.003
+      },
+      "perm_rec_esm2_and_3d": {
+        "mean": 0.351,
+        "sd": 0.09,
+        "p": 0.008
+      }
+    },
+    "C3": {
+      "obs_r": 0.571,
+      "perm_rec_esm2_only": {
+        "mean": 0.489,
+        "sd": 0.041,
+        "p": 0.02
+      },
+      "perm_rec_esm2_and_3d": {
+        "mean": 0.377,
+        "sd": 0.093,
+        "p": 0.016
+      }
+    },
+    "C4": {
+      "obs_r": 0.523,
+      "perm_rec_esm2_only": {
+        "mean": 0.486,
+        "sd": 0.05,
+        "p": 0.2368
+      },
+      "perm_rec_esm2_and_3d": {
+        "mean": 0.301,
+        "sd": 0.152,
+        "p": 0.0789
+      }
+    }
+  },
+  "cross_target_mismatch_auc": 0.499,
+  "grouped_cv_ablations_n1451": {
+    "Mean Baseline": {
+      "r": -0.157,
+      "rho": -0.152,
+      "mae": 1.22,
+      "rmse": 1.59
+    },
+    "HADDOCK Physics Only": {
+      "r": 0.051,
+      "rho": 0.237,
+      "mae": 1.26,
+      "rmse": 1.96
+    },
+    "37D Seq-Only": {
+      "r": 0.409,
+      "rho": 0.397,
+      "mae": 1.08,
+      "rmse": 1.44
+    },
+    "Peptide-Only 53D": {
+      "r": 0.436,
+      "rho": 0.419,
+      "mae": 1.06,
+      "rmse": 1.42
+    },
+    "ESM-2 Only 32D": {
+      "r": 0.513,
+      "rho": 0.508,
+      "mae": 1.01,
+      "rmse": 1.36
+    },
+    "Tower A 71D": {
+      "r": 0.505,
+      "rho": 0.47,
+      "mae": 1.02,
+      "rmse": 1.36
+    },
+    "Tower B 130D": {
+      "r": 0.503,
+      "rho": 0.448,
+      "mae": 1.04,
+      "rmse": 1.37
+    },
+    "Pure ML Stack (w=0)": {
+      "r": 0.521,
+      "rho": 0.476,
+      "mae": 1.02,
+      "rmse": 1.35
+    },
+    "Full Dual-Tower + Physics (w=0.25)": {
+      "r": 0.441,
+      "rho": 0.424,
+      "mae": 1.04,
+      "rmse": 1.42
+    },
+    "training_oof_within_family": {
+      "n_families_ge2": 91,
+      "n_rows_ge2": 1259,
+      "pooled_demeaned_r": 0.289,
+      "pooled_demeaned_rho": 0.288,
+      "mean_per_family_rho": 0.179
+    }
+  },
+  "dataset_structure_vs_feature_crosstab": {
+    "Deterministic Sequence Biophysics + Empirical Interface Prior Distribution": {
+      "pdbbind_original": 707,
+      "verified_hetero_peptide_3d": 333
+    },
+    "Exact 3D Coordinates (wwPDB Crystallographic)": {
+      "pdbbind_original": 0,
+      "verified_hetero_peptide_3d": 411
+    }
+  }
+}

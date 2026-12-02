@@ -7,9 +7,9 @@ import numpy as np
 import torch
 from pathlib import Path
 
-from amp_screen.deep_model import DeepAffinityResNet, DeepAffinityRegressor, TabularResBlock
-from amp_screen.ml_scorer import MLPeptideScorer, FEATURE_NAMES
-from amp_screen.utils import get_default_model_path
+from pepgroove.deep_model import DeepAffinityResNet, DeepAffinityRegressor, TabularResBlock
+from pepgroove.ml_scorer import MLPeptideScorer, FEATURE_NAMES
+from pepgroove.utils import get_default_model_path
 
 
 def test_tabular_resblock_forward():

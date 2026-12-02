@@ -1,4 +1,4 @@
-name: amp-screen
+name: pepgroove
 channels:
   - conda-forge
   - bioconda

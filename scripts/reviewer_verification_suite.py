@@ -29,11 +29,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 import json
-from amp_screen.ml_scorer import FEATURE_NAMES, SEQUENCE_ONLY_FEATURES, RT_LN10, MLPeptideScorer
-from amp_screen.utils import AA_3TO1
+from pepgroove.ml_scorer import FEATURE_NAMES, SEQUENCE_ONLY_FEATURES, RT_LN10, MLPeptideScorer
+from pepgroove.utils import AA_3TO1
 
-DATA_CSV = REPO_ROOT / "amp_screen" / "data" / "pdbbind_peptide_affinity_dataset.csv"
-MANIFEST_CSV = REPO_ROOT / "amp_screen" / "data" / "training_set_source_manifest.csv"
+DATA_CSV = REPO_ROOT / "pepgroove" / "data" / "pdbbind_peptide_affinity_dataset.csv"
+MANIFEST_CSV = REPO_ROOT / "pepgroove" / "data" / "training_set_source_manifest.csv"
 EXT_CSV = REPO_ROOT / "benchmarks" / "external_test_set" / "external_benchmark_results.csv"
 EXT_CACHE = REPO_ROOT / "benchmarks" / "external_test_set" / "cached_external_features.npz"
 EXT_DIR = REPO_ROOT / "benchmarks" / "external_test_set"

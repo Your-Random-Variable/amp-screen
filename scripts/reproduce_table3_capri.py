@@ -4,7 +4,7 @@ Live Reproducible Table 3 CAPRI Pose-Recovery Benchmark across 7 Representative 
   1DKX, 1AWR, 1CKA, 1YCR, 1BE9, 1VJ6, 1ER8.
 
 Evaluates strictly with de novo 1D-sequence PeptideBuilder conformers using the fixed
-official CAPRI/DockQ evaluator (amp_screen/benchmark.py):
+official CAPRI/DockQ evaluator (pepgroove/benchmark.py):
   1. AMP-Screen Native Surface Docking (pure Python/Gemmi/NumPy, CPU)
   2. AutoDock Vina (Rigid Pre-Built Conformer, fair apples-to-apples comparison)
   3. AutoDock Vina (Default Flexible Torsions, demonstrating search-space explosion)
@@ -18,13 +18,13 @@ from pathlib import Path
 import gemmi
 import numpy as np
 
-from amp_screen.benchmark import evaluate_docked_complex
-from amp_screen.docking_engine import dock_single_peptide_geometric
-from amp_screen.structure_builder import (
+from pepgroove.benchmark import evaluate_docked_complex
+from pepgroove.docking_engine import dock_single_peptide_geometric
+from pepgroove.structure_builder import (
     build_biophysical_peptide,
     predict_secondary_structure_propensity,
 )
-from amp_screen.utils import AA_3TO1
+from pepgroove.utils import AA_3TO1
 
 TARGETS = [
     ("1DKX", "Hsp70 Chaperone"),
@@ -252,7 +252,7 @@ def main():
                 "fold": fold,
                 "seq": seq,
                 "prior": conf,
-                "method": "AMP-Screen Native",
+                "method": "PepGroove Native",
                 "l_rmsd_bb": capri_as["l_rmsd_backbone"],
                 "i_rmsd": capri_as["i_rmsd"],
                 "f_nat_pct": capri_as["f_nat_percent"],

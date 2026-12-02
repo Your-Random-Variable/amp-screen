@@ -15,12 +15,12 @@ Usage:
 from pathlib import Path
 import pandas as pd
 
-from amp_screen.alphafold import (
+from pepgroove.alphafold import (
     fetch_alphafold_target,
     prepare_alphafold_multimer_inputs,
     score_alphafold_complex
 )
-from amp_screen.utils import ensure_dir
+from pepgroove.utils import ensure_dir
 
 # 1. Target Definition (Specified by UniProt accession)
 TARGET_UNIPROT = "P04637"  # Cellular tumor antigen p53 (or any target accession)

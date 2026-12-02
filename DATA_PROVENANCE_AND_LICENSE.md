@@ -10,10 +10,10 @@ The AMP-Screen repository and distribution packages distinguish between software
 
 | Component | Files / Location | License | Terms of Use |
 | :--- | :--- | :--- | :--- |
-| **Software Source Code** | `amp_screen/`, `tests/`, `scripts/`, `setup.py`, `pyproject.toml` | **MIT License** | Permissive open-source; free modification and distribution with attribution. |
-| **Pre-trained Ensemble Weights** | `amp_screen/data/trained_complex_ensemble.joblib` | **MIT License** | Mathematical parameter tensors and tree splits learned across public structural patterns. |
-| **Derived Feature Dataset** | `amp_screen/data/pdbbind_peptide_affinity_dataset.csv` | **ODC-By v1.0 / CC-BY 4.0** | Open Data Commons Attribution / Creative Commons Attribution for academic research & reproducibility. |
-| **Source Provenance Manifest** | `amp_screen/data/training_set_source_manifest.csv` (symlinked as `data/training_set_source_manifest.csv`) | **ODC-By v1.0 / CC-BY 4.0** | Row-level bibliographic metadata (933 publication DOIs, 957 PubMed IDs), primary wwPDB links, and derivation methods. Bundled in binary wheel. |
+| **Software Source Code** | `pepgroove/`, `tests/`, `scripts/`, `setup.py`, `pyproject.toml` | **MIT License** | Permissive open-source; free modification and distribution with attribution. |
+| **Pre-trained Ensemble Weights** | `pepgroove/data/trained_complex_ensemble.joblib` | **MIT License** | Mathematical parameter tensors and tree splits learned across public structural patterns. |
+| **Derived Feature Dataset** | `pepgroove/data/pdbbind_peptide_affinity_dataset.csv` | **ODC-By v1.0 / CC-BY 4.0** | Open Data Commons Attribution / Creative Commons Attribution for academic research & reproducibility. |
+| **Source Provenance Manifest** | `pepgroove/data/training_set_source_manifest.csv` (symlinked as `data/training_set_source_manifest.csv`) | **ODC-By v1.0 / CC-BY 4.0** | Row-level bibliographic metadata (`1,451` rows), primary wwPDB links, and derivation methods. Bundled in binary wheel. |
 | **External Benchmark Set** | `benchmarks/external_test_set/` | **Public Domain (wwPDB / CC0)** | Primary co-crystal structures from RCSB PDB with primary literature affinity values. |
 
 > **Notice:** The permissive MIT software license covers the algorithmic source code, user interfaces, and model weight binaries. It does not automatically transfer or modify the copyright or licensing terms of third-party primary data sources.
@@ -91,7 +91,7 @@ Users and publications utilizing AMP-Screen, its pre-trained model, or the deriv
 
 ## 5. Independent Dataset Reproduction from Scratch
 
-To ensure 100% independent data reproduction without reliance on pre-distributed tabular files, AMP-Screen provides an automated data curation pipeline with two execution modes:
+To ensure independent data reproduction without reliance on pre-distributed tabular files, **PepGroove** provides an automated data curation pipeline with two execution modes:
 
 ### Mode A: Offline Deterministic Biophysics + Calibrated Interface Model (Fast, No Network)
 ```bash
@@ -112,8 +112,8 @@ This pipeline:
 1. Interrogates local PDB structures and fetches missing coordinate files from RCSB PDB (`https://files.rcsb.org/download/{PDB}.pdb`).
 2. Extracts atomic coordinates for receptor and peptide chains via `gemmi` with sequence-aware peptide chain identification.
 3. Computes the complete 96-parameter physical descriptor matrix.
-4. Outputs the validated feature table to `amp_screen/data/pdbbind_peptide_affinity_dataset.csv`.
-5. Emits `amp_screen/data/training_set_source_manifest.csv` (and symlink `data/training_set_source_manifest.csv`) with full row-level provenance, verified DOIs/PMIDs, and primary citations.
+4. Outputs the validated feature table to `pepgroove/data/pdbbind_peptide_affinity_dataset.csv`.
+5. Emits `pepgroove/data/training_set_source_manifest.csv` (and symlink `data/training_set_source_manifest.csv`) with full row-level provenance, verified DOIs/PMIDs, and primary citations.
 
 ---
 

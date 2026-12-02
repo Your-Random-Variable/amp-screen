@@ -14,7 +14,7 @@ from pathlib import Path
 import tempfile
 import numpy as np
 
-from amp_screen.physics_engine import (
+from pepgroove.physics_engine import (
     VDW_PARAMS,
     SOLVATION_PARAMS,
     PARTIAL_CHARGES,
@@ -23,19 +23,19 @@ from amp_screen.physics_engine import (
     get_residue_formal_charge,
     calculate_haddock_physics_score
 )
-from amp_screen.amp_analyzer import (
+from pepgroove.amp_analyzer import (
     analyze_complex_contacts,
     analyze_cocomplex_contacts
 )
-from amp_screen.ml_scorer import (
+from pepgroove.ml_scorer import (
     ELEMENT_PAIRS,
     MLPeptideScorer,
     RT_LN10
 )
-from amp_screen.lead_optimizer import HADDOCK_TO_DG
-from amp_screen.benchmark import evaluate_docked_complex
-from amp_screen.structure_builder import SECONDARY_STRUCTURE_DIHEDRALS
-from amp_screen.utils import clean_sequence
+from pepgroove.lead_optimizer import HADDOCK_TO_DG
+from pepgroove.benchmark import evaluate_docked_complex
+from pepgroove.structure_builder import SECONDARY_STRUCTURE_DIHEDRALS
+from pepgroove.utils import clean_sequence
 
 
 def test_p0_1_residue_formal_charges():

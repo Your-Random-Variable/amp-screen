@@ -15,9 +15,9 @@ import shutil
 import pytest
 import pandas as pd
 
-from amp_screen.receptor_prep import detect_surface_cavities, calculate_grid_box
-from amp_screen.peptide_prep import detect_and_annotate_disulfides, prepare_peptide_pdbqt
-from amp_screen.structure_builder import batch_fold_peptides
+from pepgroove.receptor_prep import detect_surface_cavities, calculate_grid_box
+from pepgroove.peptide_prep import detect_and_annotate_disulfides, prepare_peptide_pdbqt
+from pepgroove.structure_builder import batch_fold_peptides
 
 ROOT = Path(__file__).resolve().parent.parent
 PYTHON = sys.executable
@@ -94,7 +94,7 @@ def test_end_to_end_native_screening():
     with tempfile.TemporaryDirectory() as tmp_dir:
         out_dir = Path(tmp_dir) / "screening_out"
         cmd = [
-            PYTHON, "-m", "amp_screen.cli", "run",
+            PYTHON, "-m", "pepgroove.cli", "run",
             "--receptor", str(target_pdb),
             "--library", str(peptides_fa),
             "--output", str(out_dir),

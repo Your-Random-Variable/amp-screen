@@ -12,7 +12,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import TensorDataset, DataLoader
 
-from amp_screen.utils import logger
+from pepgroove.utils import logger
 
 
 class TabularResBlock(nn.Module):

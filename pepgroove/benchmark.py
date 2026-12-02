@@ -1,5 +1,5 @@
 """
-Benchmark and Validation Module for AMP-Screen.
+Benchmark and Validation Module for PepGroove.
 Quantifies docking prediction accuracy against experimental co-crystal structures
 or external tools (HADDOCK, AutoDock CrankPep, Rosetta FlexPepDock)
 using official CAPRI (Critical Assessment of PRediction of Interactions) standards:
@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import gemmi
 import numpy as np
 
-from amp_screen.utils import logger, ensure_dir
+from pepgroove.utils import logger, ensure_dir
 
 
 def kabsch_superposition(p: np.ndarray, q: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
@@ -263,6 +263,9 @@ def evaluate_docked_complex(
         i_rmsd = l_rmsd_bb
         logger.debug("I-RMSD fallback: too few interface backbone atoms found.")
 
+    # Official DockQ score (Basu & Wallner, PLoS One 2016)
+    dockq = (f_nat + (1.0 / (1.0 + (i_rmsd / 1.5) ** 2)) + (1.0 / (1.0 + (l_rmsd_bb / 8.5) ** 2))) / 3.0
+
     # 5. CAPRI Quality Classification
     # Official CAPRI thresholds (Janin et al., Proteins 52:2-9 (2003)):
     # High (***):    F_nat ≥ 0.5  AND (L-RMSD ≤ 1.0 Å  OR I-RMSD ≤ 1.0 Å)
@@ -302,6 +305,7 @@ def evaluate_docked_complex(
         "i_rmsd": round(i_rmsd, 3),
         "f_nat": round(f_nat, 3),
         "f_nat_percent": round(f_nat * 100.0, 1),
+        "dockq": round(float(dockq), 3),
         "capri_quality": capri_quality,
         "native_contacts_count": len(native_pairs)
     }

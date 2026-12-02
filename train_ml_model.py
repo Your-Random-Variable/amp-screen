@@ -17,7 +17,7 @@ Dual-Tower Architecture:
          heteromeric peptide-protein structures (structure_class == 'verified_hetero_peptide_3d', N=347).
   - Combined via Nested 5x4 GroupKFold Non-Negative Ridge Meta-Learner +
     Calibrated HADDOCK Physics Blend (weight=0.25), saved to
-    amp_screen/data/trained_complex_ensemble.joblib.
+    pepgroove/data/trained_complex_ensemble.joblib.
 
 Key Scientific Safeguards:
 1. Zero Data Leakage: 'delta_delta_g' feature strictly removed.
@@ -44,7 +44,7 @@ from sklearn.model_selection import KFold, GroupKFold, GroupShuffleSplit
 import catboost as cb
 import lightgbm as lgb
 
-from amp_screen.ml_scorer import (
+from pepgroove.ml_scorer import (
     FEATURE_NAMES,
     SEQUENCE_ONLY_FEATURES,
     extract_structural_fingerprint,
@@ -52,11 +52,11 @@ from amp_screen.ml_scorer import (
     detect_cyclic_and_covalent_flags,
     RT_LN10,
 )
-from amp_screen.amp_analyzer import clean_sequence
-from amp_screen.esm_embedder import embed_sequences_batch, extract_receptor_sequence
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.utils import logger, ensure_dir, get_default_model_path, get_default_dataset_path
-from amp_screen.deep_model import DeepAffinityRegressor
+from pepgroove.amp_analyzer import clean_sequence
+from pepgroove.esm_embedder import embed_sequences_batch, extract_receptor_sequence
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.utils import logger, ensure_dir, get_default_model_path, get_default_dataset_path
+from pepgroove.deep_model import DeepAffinityRegressor
 
 BASE_MODEL_ORDER: List[str] = ["rf", "et", "cb", "lgb", "dl"]
 DUAL_TOWER_ORDER: List[str] = ["rf", "et", "cb", "lgb", "dl", "ver3d_et"]
@@ -307,7 +307,7 @@ def train_and_evaluate(
     paired with HADDOCK physics calibration. Otherwise falls back to legacy 96D Simplex Ridge.
     """
     if out_model_path is None:
-        out_model_path = get_default_model_path() or Path("amp_screen/data/trained_complex_ensemble.joblib")
+        out_model_path = get_default_model_path() or Path("pepgroove/data/trained_complex_ensemble.joblib")
     out_model_path = Path(out_model_path)
 
     use_esm_plm = (
@@ -663,9 +663,9 @@ def _load_or_compute_esm_embeddings(
 
 def main():
     parser = argparse.ArgumentParser(description="Train ESM-2 Dual-Tower + Verified-3D + HADDOCK affinity ensemble")
-    default_data = str(get_default_dataset_path() or "amp_screen/data/pdbbind_peptide_affinity_dataset.csv")
-    default_output = str(get_default_model_path() or "amp_screen/data/trained_complex_ensemble.joblib")
-    default_emb = str(Path(__file__).resolve().parent / "amp_screen" / "data" / "training_esm2_embeddings.npz")
+    default_data = str(get_default_dataset_path() or "pepgroove/data/pdbbind_peptide_affinity_dataset.csv")
+    default_output = str(get_default_model_path() or "pepgroove/data/trained_complex_ensemble.joblib")
+    default_emb = str(Path(__file__).resolve().parent / "pepgroove" / "data" / "training_esm2_embeddings.npz")
     parser.add_argument("--data", default=default_data, help="Dataset CSV with experimental affinities and features")
     parser.add_argument("--output", default=default_output, help="Output model path")
     parser.add_argument("--embeddings", default=default_emb, help="Cached ESM-2 embeddings .npz path")

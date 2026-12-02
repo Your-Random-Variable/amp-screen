@@ -12,16 +12,16 @@ import numpy as np
 from scipy.stats import pearsonr, spearmanr
 import gemmi
 
-from amp_screen.physics_engine import calculate_haddock_physics_score
-from amp_screen.amp_analyzer import (
+from pepgroove.physics_engine import calculate_haddock_physics_score
+from pepgroove.amp_analyzer import (
     analyze_cocomplex_contacts,
     estimate_solution_affinity,
     calculate_net_charge,
     calculate_hydrophobic_moment,
     calculate_boman_index
 )
-from amp_screen.utils import AA_3TO1, logger, get_default_dataset_path
-from amp_screen.ml_scorer import MLPeptideScorer
+from pepgroove.utils import AA_3TO1, logger, get_default_dataset_path
+from pepgroove.ml_scorer import MLPeptideScorer
 
 EXTERNAL_BENCHMARKS = {
     # Original 18 external benchmark complexes

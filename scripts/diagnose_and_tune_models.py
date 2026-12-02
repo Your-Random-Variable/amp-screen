@@ -21,11 +21,11 @@ import catboost as cb
 import lightgbm as lgb
 import xgboost as xgb
 
-from amp_screen.ml_scorer import FEATURE_NAMES, RT_LN10
-from amp_screen.deep_model import DeepAffinityRegressor
+from pepgroove.ml_scorer import FEATURE_NAMES, RT_LN10
+from pepgroove.deep_model import DeepAffinityRegressor
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_CSV = REPO_ROOT / "amp_screen" / "data" / "pdbbind_peptide_affinity_dataset.csv"
+DATA_CSV = REPO_ROOT / "pepgroove" / "data" / "pdbbind_peptide_affinity_dataset.csv"
 
 def evaluate_predictions(y_true, y_pred, name="Model"):
     r_val, p_val = pearsonr(y_true, y_pred)

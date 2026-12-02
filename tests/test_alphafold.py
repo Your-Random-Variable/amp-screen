@@ -1,7 +1,7 @@
 import unittest
 import tempfile
 from pathlib import Path
-from amp_screen.alphafold import (
+from pepgroove.alphafold import (
     prepare_alphafold_multimer_inputs,
     score_alphafold_complex
 )
